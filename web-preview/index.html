@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>o'Noter — Web Preview (Multitasking Notes)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='6' y='6' width='36' height='36' rx='12' fill='%23EFE9FB' stroke='%238B78D6' stroke-width='2'/%3E%3Cpath d='M29 14l5 5-13 13-6 1 1-6z' fill='none' stroke='%237C68D6' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --primary: #7c68d6;
+      --primary-glow: rgba(124, 104, 214, 0.22);
+      --on-primary: #ffffff;
+      --primary-container: rgba(235, 228, 252, 0.85);
+      --on-primary-container: #382873;
+      --bg: #faf7fb;
+      --surface: rgba(255, 254, 255, 0.78);
+      --surface-solid: #ffffff;
+      --surface-variant: rgba(242, 236, 248, 0.7);
+      --text: #2e2938;
+      --text-muted: #766e85;
+      --border: rgba(180, 165, 205, 0.28);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --pastel-pink: rgba(252, 232, 240, 0.72);
+      --pastel-mint: rgba(228, 246, 239, 0.72);
+      --pastel-peach: rgba(254, 239, 227, 0.72);
+      --pastel-sky: rgba(230, 242, 254, 0.72);
+      --shadow: 0 4px 20px rgba(108, 92, 160, 0.06);
+      --shadow-lg: 0 16px 40px rgba(86, 68, 138, 0.14);
+    }
+
+    body.dark {
+      --primary: #c1b2fa;
+      --primary-glow: rgba(193, 178, 250, 0.18);
+      --on-primary: #221847;
+      --primary-container: rgba(65, 53, 104, 0.78);
+      --on-primary-container: #ede7fe;
+      --bg: #14121b;
+      --surface: rgba(31, 28, 41, 0.76);
+      --surface-solid: #1f1c29;
+      --surface-variant: rgba(46, 41, 61, 0.72);
+      --text: #f2eef9;
+      --text-muted: #a49bb5;
+      --border: rgba(170, 155, 210, 0.16);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --pastel-pink: rgba(58, 40, 54, 0.65);
+      --pastel-mint: rgba(33, 54, 49, 0.65);
+      --pastel-peach: rgba(60, 47, 39, 0.65);
+      --pastel-sky: rgba(34, 49, 66, 0.65);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(at 12% 10%, rgba(226, 212, 252, 0.55) 0px, transparent 48%),
+        radial-gradient(at 88% 18%, rgba(252, 224, 236, 0.48) 0px, transparent 45%),
+        radial-gradient(at 78% 85%, rgba(214, 242, 234, 0.45) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.25s, color 0.25s;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.dark {
+      background-image:
+        radial-gradient(at 15% 12%, rgba(76, 58, 125, 0.28) 0px, transparent 50%),
+        radial-gradient(at 85% 22%, rgba(105, 55, 88, 0.22) 0px, transparent 45%),
+        radial-gradient(at 75% 85%, rgba(42, 85, 78, 0.20) 0px, transparent 50%);
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphic Top App Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      margin: 12px 16px 0;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 12px;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--primary), #d982b5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge-preview {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: background 0.18s, transform 0.15s, border-color 0.18s;
+    }
+
+    .icon-btn svg, .btn-pill svg, .fab-small svg, .fab-main svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-variant);
+      border-color: var(--border);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.active {
+      background: var(--primary-container);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    .btn-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-variant);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s;
+    }
+
+    .btn-pill:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: translateY(-1px);
+    }
+
+    /* Home View */
+    .home-body {
+      padding: 18px 20px 110px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 13px 20px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 14.5px;
+      outline: none;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 0 18px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+    }
+
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    .chip.selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: transparent;
+      font-weight: 600;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 16px;
+      width: 100%;
+    }
+
+    .note-card {
+      min-width: 0;
+      width: 100%;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+    }
+
+    .note-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .note-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .note-card-title {
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .note-card-body {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-wrap;
+    }
+
+    .note-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .tag-mini {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-variant);
+      color: var(--on-primary-container);
+      font-weight: 600;
+      width: fit-content;
+    }
+
+    /* Futuristic Floating Dock FABs */
+    .fab-group {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 24px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-lg);
+      z-index: 30;
+    }
+
+    .fab-small {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-variant);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .fab-small:hover {
+      background: var(--primary-container);
+      transform: scale(1.05);
+    }
+
+    .fab-main {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--primary), #c986c7);
+      color: var(--on-primary);
+      box-shadow: 0 6px 18px var(--primary-glow);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+    }
+
+    .fab-main:hover {
+      transform: scale(1.06);
+    }
+
+    /* Editor View */
+    .editor-container {
+      flex: 1;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .editor-workspace {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      margin: 14px 16px 16px;
+      padding: 24px 26px 96px;
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .editor-title {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      margin-bottom: 12px;
+    }
+
+    .editor-folder-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .folder-select {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-variant);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .checklist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .checklist-input {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      padding: 4px 0;
+    }
+
+    .checklist-input.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .editor-content {
+      width: 100%;
+      min-height: 360px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+
+    .drawing-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      pointer-events: none;
+      touch-action: none;
+    }
+
+    .drawing-layer.active {
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    /* Floating Pill Drawing Toolbar */
+    .drawing-toolbar {
+      position: sticky;
+      bottom: 16px;
+      align-self: center;
+      width: calc(100% - 32px);
+      max-width: 760px;
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-lg);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 25;
+      margin-bottom: 14px;
+    }
+
+    .palette {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .color-dot.selected {
+      border-color: var(--primary);
+      transform: scale(1.2);
+    }
+
+    /* Floating Pop-up Note (Futuristic Glass Overlay) */
+    .floating-window {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      width: min(325px, calc(100vw - 24px));
+      max-width: calc(100vw - 24px);
+      background: var(--surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow: var(--shadow-lg);
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    .floating-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: var(--surface-variant);
+      border-bottom: 1px solid var(--border);
+      cursor: move;
+      user-select: none;
+    }
+
+    .floating-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .floating-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .floating-input:focus {
+      border-color: var(--primary);
+    }
+
+    .floating-canvas {
+      width: 100%;
+      height: 165px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .floating-bubble {
+      position: fixed;
+      bottom: 96px;
+      right: 26px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), #c986c7);
+      color: var(--on-primary);
+      border: 2px solid var(--glass-border);
+      box-shadow: var(--shadow-lg);
+      cursor: move;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Compact Image Thumbnails, Links & Emoji Picker */
+    .attachments-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-variant);
+      cursor: pointer;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-remove {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(58, 51, 64, 0.72);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-thumbs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-thumb-mini {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .links-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--pastel-sky);
+      color: var(--on-primary-container);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      text-decoration: none;
+      max-width: 240px;
+    }
+
+    .link-pill a {
+      color: inherit;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .link-pill a:hover {
+      text-decoration: underline;
+    }
+
+    .link-remove {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 2px;
+    }
+
+    .popover-panel {
+      position: fixed;
+      top: 62px;
+      right: 20px;
+      width: 270px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: 12px;
+      z-index: 60;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .emoji-btn {
+      border: none;
+      background: var(--surface-variant);
+      border-radius: 10px;
+      height: 36px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .emoji-btn:hover {
+      background: var(--primary-container);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 24, 40, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Minimalist Note Patterns & Solid Pastel Backgrounds */
+    .bg-pattern-lined {
+      background-image: linear-gradient(to bottom, transparent 27px, rgba(140, 125, 170, 0.14) 28px) !important;
+      background-size: 100% 28px !important;
+    }
+
+    .bg-pattern-grid {
+      background-image:
+        linear-gradient(to right, rgba(140, 125, 170, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(140, 125, 170, 0.11) 1px, transparent 1px) !important;
+      background-size: 24px 24px !important;
+    }
+
+    .bg-pattern-dotted {
+      background-image: radial-gradient(rgba(140, 125, 170, 0.24) 1.2px, transparent 1.2px) !important;
+      background-size: 18px 18px !important;
+    }
+
+    .bg-picker-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin: 6px 0 6px;
+    }
+
+    .bg-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .bg-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .bg-swatch.selected {
+      border: 2px solid var(--primary);
+      transform: scale(1.1);
+    }
+
+    .bg-style-btn {
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-variant);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .bg-style-btn.selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: transparent;
+    }
+
+    .reminder-banner {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 520px;
+      background: var(--surface-solid);
+      border: 1.5px solid var(--primary);
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 200;
+    }
+
+    .app-tooltip {
+      position: fixed;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: var(--shadow-lg);
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .app-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .smart-snippet-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: var(--surface-variant);
+      border: 1px solid var(--border);
+    }
+
+    .snippet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--pastel-mint);
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .snippet-chip.wa {
+      background: #e4f8ea;
+      color: #156d37;
+      border-color: rgba(21, 109, 55, 0.22);
+    }
+
+    body.dark .snippet-chip.wa {
+      background: rgba(34, 88, 54, 0.72);
+      color: #b7f0c8;
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        margin: 8px 10px 0;
+        padding: 10px 12px;
+        border-radius: 16px;
+        flex-wrap: wrap;
+        gap: 8px;
+        top: 8px;
+      }
+
+      .topbar-actions {
+        flex-wrap: wrap;
+        gap: 2px;
+      }
+
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+      }
+
+      .home-body {
+        padding: 12px 12px 96px;
+      }
+
+      .notes-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .popover-panel {
+        right: 12px;
+        max-width: calc(100vw - 24px);
+      }
+
+      .editor-workspace {
+        margin: 10px 10px 12px;
+        padding: 16px 14px 80px;
+        border-radius: 18px;
+      }
+
+      .editor-title {
+        font-size: 21px;
+      }
+
+      .editor-content {
+        min-height: 240px;
+      }
+
+      .drawing-toolbar {
+        width: calc(100% - 20px);
+        border-radius: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 8px 10px;
+        gap: 8px;
+        bottom: 10px;
+      }
+
+      .fab-group {
+        right: 14px;
+        bottom: 14px;
+      }
+
+      .badge-preview {
+        display: none;
+      }
+    }
+
+    @media print {
+      .topbar, .fab-group, .drawing-toolbar, .floating-window, .floating-bubble {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+        color: #000000;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HOME VIEW -->
+    <div id="homeView">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="data:image/jpeg;base64,/9j/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAf8B5QMBIgACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+gEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoLEQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/APsuiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKM0AFFGaM0AFFGaM0AFFGaKACijNGaACijNGaACijNGaACijNFABRRmjNABRRmjNABRRmjNABRRmigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKRmCqWYhQBkkngV5j8avjZ4R+GVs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" alt="o'Noter" style="height:40px; width:auto; border-radius:10px; display:block; mix-blend-mode:multiply;" />
+          <span class="badge-preview">Web Preview</span>
+        </div>
+      <div class="topbar-actions">
+        <button id="googleAuthBtn" class="icon-btn" onclick="openGoogleModal()" title="Login Google (Opsional) & Backup Drive">
+          <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        </button>
+        <button id="selectModeBtn" class="icon-btn" onclick="toggleSelectMode()" title="Pilih & Kelompokkan Catatan">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="7" rx="1.5"/><path d="m5 8.5 1.5 1.5L9 7.5"/><line x1="14" y1="8.5" x2="21" y2="8.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><line x1="14" y1="17.5" x2="21" y2="17.5"/></svg>
+        </button>
+        <button class="btn-pill" onclick="openFloatingNote(0)" title="Buka Floating Pop-up Note">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="10" width="8" height="7" rx="1.5"/></svg>
+            Floating Note
+          </button>
+          <button class="icon-btn" onclick="toggleTheme()" title="Ganti Tema">
+            <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="home-body">
+        <input
+          id="searchInput"
+          class="search-box"
+          type="text"
+          placeholder="Cari catatan atau memo..."
+          oninput="renderHome()"
+        />
+
+        <div id="folderChips" class="chips-row"></div>
+        <div id="notesGrid" class="notes-grid"></div>
+      </main>
+
+      <div class="fab-group">
+        <button class="fab-small" onclick="openFloatingNote(0)" title="Quick Floating Note">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="10" width="8" height="7" rx="1.5"/></svg>
+        </button>
+        <button class="fab-main" onclick="openEditor(0)" title="Catatan Baru">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- EDITOR VIEW -->
+    <div id="editorView" class="editor-container hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" onclick="closeEditor()" title="Kembali">←</button>
+          <span id="saveStatus" style="font-size:12.5px; color:var(--text-muted);">Tersimpan lokal</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="editorReminderBtn" class="icon-btn" onclick="openReminderModal('editor')" title="Atur Pengingat Kalender">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+          <button class="icon-btn" onclick="toggleBgPicker('editor')" title="Ubah Background Memo">
+            <svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="triggerImageUpload('editor')" title="Sisipkan Gambar">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+          </button>
+          <button class="icon-btn" onclick="openLinkModal('editor')" title="Sisipkan Link">
+            <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <button class="icon-btn" onclick="toggleEmojiPicker('editor')" title="Sisipkan Emoji">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+          <button class="icon-btn" onclick="addChecklistItem()" title="Tambah Checklist">
+            <svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </button>
+          <button id="drawToggleBtn" class="icon-btn" onclick="toggleDrawingMode()" title="Mode Gambar">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="window.print()" title="Export / Print PDF">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+          </button>
+          <button class="icon-btn" onclick="launchFloatingFromEditor()" title="Buka di Floating Window">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="11" y="10" width="8" height="7" rx="1.5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="editor-workspace" id="editorWorkspace">
+        <input
+          id="editorTitle"
+          class="editor-title"
+          type="text"
+          placeholder="Judul Catatan"
+          onfocus="lastFocusedInput = this"
+          oninput="onEditorChanged()"
+        />
+
+        <div class="editor-folder-row">
+          <span style="font-size:13px; color:var(--text-muted);">Folder:</span>
+          <select id="editorFolder" class="folder-select" onchange="onEditorChanged()">
+            <option value="Semua Catatan">Semua Catatan</option>
+            <option value="Kuliah">Kuliah</option>
+            <option value="Kerja">Kerja</option>
+            <option value="Pribadi">Pribadi</option>
+          </select>
+          <button id="editorReminderBadge" class="tag-mini hidden" style="border:none; cursor:pointer;" onclick="openReminderModal('editor')"></button>
+        </div>
+
+        <div id="editorImages" class="attachments-strip hidden"></div>
+        <div id="editorLinks" class="links-strip hidden"></div>
+        <div id="smartSnippetBar" class="smart-snippet-bar hidden"></div>
+        <div id="checklistContainer" class="checklist-list"></div>
+
+        <textarea
+          id="editorContent"
+          class="editor-content"
+          placeholder="Mulai menulis catatan, sisipkan gambar 🖼️ / link 🔗 / emoji 😊, atau aktifkan ✏️..."
+          onfocus="lastFocusedInput = this"
+          oninput="onEditorChanged(event)"
+        ></textarea>
+
+        <canvas id="editorCanvas" class="drawing-layer"></canvas>
+      </div>
+
+      <div id="drawingToolbar" class="drawing-toolbar hidden">
+        <div style="display:flex; gap:6px;">
+          <button id="toolPen" class="btn-pill" onclick="setBrush('PEN')">Pen</button>
+          <button id="toolHighlighter" class="btn-pill" onclick="setBrush('HIGHLIGHTER')">Highlighter</button>
+          <button id="toolEraser" class="btn-pill" onclick="toggleEraser()">Hapus</button>
+        </div>
+        <div id="paletteContainer" class="palette"></div>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button id="convertTextBtn" class="btn-pill" style="background:var(--primary-container); color:var(--on-primary-container); border-color:transparent;" onclick="convertCanvasToText()" title="Ubah Coretan Menjadi Teks">
+            <svg viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            Teks
+          </button>
+          <button class="icon-btn" onclick="undoStroke()" title="Undo">
+            <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          </button>
+          <button class="icon-btn" onclick="redoStroke()" title="Redo">
+            <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING POP-UP NOTE (MULTITASKING OVERLAY) -->
+  <div id="floatingWindow" class="floating-window hidden">
+    <div id="floatingHeader" class="floating-header">
+      <span style="font-size:13px; font-weight:600;">⋮⋮ Quick Note</span>
+      <div style="display:flex; gap:2px;">
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="toggleBgPicker('float')" title="Ubah Background">🎨</button>
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="triggerImageUpload('float')" title="Sisipkan Gambar">🖼️</button>
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="openLinkModal('float')" title="Sisipkan Link">🔗</button>
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="toggleEmojiPicker('float')" title="Emoji">😊</button>
+        <button id="floatDrawBtn" class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="toggleFloatingDraw()" title="Mode Coretan">✏️</button>
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="expandFloatingToMain()" title="Buka Layar Penuh">⛶</button>
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="minimizeFloating(true)" title="Minimize">—</button>
+        <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="closeFloating()" title="Tutup">✕</button>
+      </div>
+    </div>
+    <div class="floating-body">
+      <input
+        id="floatTitle"
+        class="floating-input"
+        type="text"
+        placeholder="Judul memo..."
+        onfocus="lastFocusedInput = this"
+        oninput="onFloatingChanged()"
+      />
+      <div id="floatImages" class="attachments-strip hidden" style="margin-bottom:2px;"></div>
+      <div id="floatLinks" class="links-strip hidden" style="margin-bottom:2px;"></div>
+      <div id="floatSmartSnippetBar" class="smart-snippet-bar hidden" style="margin-bottom:2px;"></div>
+      <textarea
+        id="floatContent"
+        class="floating-input"
+        rows="4"
+        placeholder="Tulis catatan cepat..."
+        onfocus="lastFocusedInput = this"
+        oninput="onFloatingChanged()"
+      ></textarea>
+      <canvas id="floatCanvas" class="floating-canvas hidden"></canvas>
+    </div>
+  </div>
+
+  <!-- Hidden file input, Emoji Picker, Link Modal & Image Lightbox -->
+  <input id="imageFileInput" type="file" accept="image/*" multiple class="hidden" onchange="handleImageFiles(event)" />
+
+  <div id="emojiPopover" class="popover-panel hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:13px; font-weight:600;">Pilih Emoji</span>
+      <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="closeEmojiPicker()">✕</button>
+    </div>
+    <div id="emojiGrid" class="emoji-grid"></div>
+  </div>
+
+  <div id="bgPopover" class="popover-panel hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span style="font-size:13px; font-weight:600;">Background Memo</span>
+      <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="closeBgPicker()">✕</button>
+    </div>
+    <div class="bg-picker-section-title">Solid Color Pastel</div>
+    <div id="bgColorSwatches" class="bg-swatch-row"></div>
+    <div class="bg-picker-section-title">Pola Minimalis</div>
+    <div id="bgPatternRow" class="bg-swatch-row"></div>
+  </div>
+
+  <div id="linkModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLinkModal()">
+    <div class="modal-card">
+      <div style="font-weight:600; font-size:15px;">🔗 Tambah Link ke Memo</div>
+      <input id="linkLabelInput" class="floating-input" type="text" placeholder="Nama link (opsional, misal: Materi PDF)" />
+      <input id="linkUrlInput" class="floating-input" type="url" placeholder="https://contoh.com" />
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button class="btn-pill" onclick="closeLinkModal()">Batal</button>
+        <button class="btn-pill" style="background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="confirmAddLink()">Simpan Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="imageLightbox" class="modal-backdrop hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+      <img id="lightboxImg" src="" alt="Preview" style="max-width:90vw; max-height:76vh; border-radius:16px; box-shadow:var(--shadow-lg);" />
+      <div style="display:flex; gap:10px;">
+        <button id="ocrImageBtn" class="btn-pill" style="background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="extractTextFromLightboxImage()">✨ Ekstrak Teks dari Gambar</button>
+        <button class="btn-pill" onclick="document.getElementById('imageLightbox').classList.add('hidden')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reminder Calendar Modal & Active Banner -->
+  <div id="reminderModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeReminderModal()">
+    <div class="modal-card">
+      <div style="font-weight:700; font-size:15.5px;">📅 Pengingat Memo Berjadwal</div>
+      <input id="reminderDateTimeInput" class="floating-input" type="datetime-local" />
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="bg-style-btn" onclick="setReminderPreset(15)">+15 Menit</button>
+        <button class="bg-style-btn" onclick="setReminderPreset(60)">+1 Jam</button>
+        <button class="bg-style-btn" onclick="setReminderTomorrowMorning()">Besok 09:00</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+        <button class="btn-pill" onclick="openInGoogleCalendar()">📆 Google Calendar</button>
+        <button class="btn-pill" onclick="downloadIcsReminder()">⬇️ File .ics</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+        <button id="clearReminderBtn" class="btn-pill" style="color:#d93025;" onclick="clearNoteReminder()">Hapus</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-pill" onclick="closeReminderModal()">Batal</button>
+          <button class="btn-pill" style="background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="saveNoteReminder()">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group / Batch Move Modal -->
+  <div id="groupModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeGroupModal()">
+    <div class="modal-card">
+      <div style="font-weight:700; font-size:15.5px;">📁 Kelompokkan Catatan & Memo</div>
+      <div id="groupModalHint" style="font-size:12.5px; color:var(--text-muted);"></div>
+      <div id="groupOptionsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      <div style="display:flex; gap:6px; margin-top:4px;">
+        <input id="newGroupNameInput" class="floating-input" type="text" placeholder="Atau buat nama grup baru..." />
+        <button class="btn-pill" style="background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="createAndApplyGroup()">Buat</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:4px;">
+        <button class="btn-pill" onclick="closeGroupModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Selection Action Bar -->
+  <div id="batchActionBar" class="drawing-toolbar hidden" style="position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:45;">
+    <span id="batchCountLabel" style="font-size:13px; font-weight:600; padding:0 6px;">0 dipilih</span>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-pill" style="background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="openGroupModal('batch')">📁 Kelompokkan</button>
+      <button class="btn-pill" onclick="toggleSelectMode()">Batal</button>
+    </div>
+  </div>
+
+  <!-- Optional Google Sign-In & Drive Backup Modal -->
+  <div id="googleModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeGoogleModal()">
+    <div class="modal-card">
+      <div style="font-weight:700; font-size:15.5px;">☁️ Backup Google Drive (Opsional)</div>
+      <div style="font-size:12.5px; color:var(--text-muted); line-height:1.45;">
+        Login tidak wajib. Catatan tetap tersimpan aman di perangkat Anda. Masuk dengan Google hanya jika ingin mencadangkan ke Google Drive pribadi.
+      </div>
+      <div id="googleSignedOutView" style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-pill" style="justify-content:center; padding:10px 16px; background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="signInWithGoogle()">
+          Masuk dengan Google (One-Click)
+        </button>
+        <details style="font-size:12px; color:var(--text-muted);">
+          <summary style="cursor:pointer;">Pengaturan Developer (OAuth Client ID)</summary>
+          <input id="googleClientIdInput" class="floating-input" style="margin-top:6px;" type="text" placeholder="Tempel Google OAuth Client ID di sini" />
+        </details>
+      </div>
+      <div id="googleSignedInView" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <div id="googleUserLabel" style="font-size:13px; font-weight:600; padding:8px 10px; border-radius:10px; background:var(--surface-variant);"></div>
+        <button class="btn-pill" style="justify-content:center; background:var(--primary); color:var(--on-primary); border-color:transparent;" onclick="backupToGoogleDrive()">⬆️ Backup ke Google Drive</button>
+        <button class="btn-pill" style="justify-content:center;" onclick="restoreFromGoogleDrive()">⬇️ Pulihkan dari Google Drive</button>
+        <button class="btn-pill" style="justify-content:center; color:#d93025;" onclick="signOutGoogle()">Keluar (Tetap Simpan Lokal)</button>
+      </div>
+      <div id="googleStatusText" style="font-size:12px; color:var(--text-muted);"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn-pill" onclick="closeGoogleModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appTooltip" class="app-tooltip"></div>
+
+  <div id="reminderBanner" class="reminder-banner hidden">
+    <div>
+      <div style="font-size:12px; font-weight:700; color:var(--primary);">🔔 PENGINGAT MEMO</div>
+      <div id="reminderBannerTitle" style="font-size:14px; font-weight:600;"></div>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button id="reminderBannerOpenBtn" class="btn-pill" style="background:var(--primary); color:var(--on-primary); border-color:transparent;">Buka</button>
+      <button class="icon-btn" onclick="document.getElementById('reminderBanner').classList.add('hidden')">✕</button>
+    </div>
+  </div>
+
+  <button id="floatingBubble" class="floating-bubble hidden" onclick="minimizeFloating(false)" title="Buka Quick Note">
+    <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
+
+  <script>
+    const STORAGE_KEY = "ourdraft_notes_v1";
+    const GROUPS_STORAGE_KEY = "ourdraft_groups_v1";
+    const DEFAULT_GROUPS = ["Semua Catatan", "Kuliah", "Kerja", "Pribadi"];
+    let customGroups = loadGroups();
+    const PALETTE = ["#3A3340", "#8B78D6", "#E57399", "#66BB9A", "#F4A261"];
+    const EMOJIS = [
+      "📝", "📌", "✅", "⭐", "💡", "📚",
+      "💻", "🎨", "❤️", "🔥", "😊", "🎉",
+      "📅", "🔗", "🎵", "☕", "🌸", "🦋",
+      "✨", "🌈", "🫶", "🙌", "📖", "🧠"
+    ];
+
+    let notes = loadNotes();
+    let selectedFolder = "Semua";
+    let activeNoteId = 0;
+    let isDrawingMode = false;
+    let activeBrush = "PEN";
+    let activeColor = PALETTE[0];
+    let isEraser = false;
+    let redoStack = [];
+    let autoSaveTimer = null;
+
+    // Media, Link, Emoji & Background state
+    let uploadTarget = "editor";
+    let linkTarget = "editor";
+    let emojiTarget = "editor";
+    let bgTarget = "editor";
+    let reminderTarget = "editor";
+    let lastFocusedInput = null;
+    let isSelectMode = false;
+    let selectedNoteIds = new Set();
+    let groupModalMode = "batch";
+
+    function loadGroups() {
+      const raw = localStorage.getItem(GROUPS_STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch {}
+      }
+      return [...DEFAULT_GROUPS];
+    }
+
+    function saveGroups() {
+      localStorage.setItem(GROUPS_STORAGE_KEY, JSON.stringify(customGroups));
+    }
+
+    function getAllGroupFilters() {
+      const fromNotes = notes.map(n => n.folder).filter(Boolean);
+      const merged = Array.from(new Set([...customGroups, ...fromNotes]));
+      return ["Semua", "Terjadwal", ...merged];
+    }
+
+    const BG_COLORS = [
+      { id: "glass", label: "Glass", css: "var(--surface)" },
+      { id: "white", label: "Putih Solid", css: "#FFFFFF" },
+      { id: "lavender", label: "Lavender", css: "#EFE9FB" },
+      { id: "pink", label: "Blush Pink", css: "#FCE8EF" },
+      { id: "mint", label: "Mint", css: "#E6F5EE" },
+      { id: "sky", label: "Sky Blue", css: "#E8F3FC" },
+      { id: "peach", label: "Peach", css: "#FDF0E4" }
+    ];
+
+    const BG_PATTERNS = [
+      { id: "none", label: "Polos" },
+      { id: "lined", label: "Garis" },
+      { id: "grid", label: "Kotak" },
+      { id: "dotted", label: "Titik" }
+    ];
+
+    // Floating state
+    let floatNoteId = 0;
+    let floatDrawMode = false;
+    let floatSaveTimer = null;
+
+    function loadNotes() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { return JSON.parse(raw); } catch {}
+      }
+      const seeded = [
+        {
+          id: Date.now() - 20000,
+          title: "Catatan Pemrograman Mobile",
+          content: "Arsitektur OurDraft memakai Clean Architecture + Offline-First SQLite (Room).\nCoba klik tombol 🗗 Floating Note di kanan atas untuk multitasking!",
+          folder: "Kuliah",
+          isPinned: true,
+          checklist: [
+            { id: "c1", text: "Setup Room SQLite Auto-Save", isChecked: true },
+            { id: "c2", text: "Uji Floating Pop-up Window", isChecked: false }
+          ],
+          strokes: [],
+          updatedAt: Date.now() - 20000
+        },
+        {
+          id: Date.now() - 10000,
+          title: "Sketsa Ide Multitasking",
+          content: "Bisa menulis teks sekaligus coretan tangan dengan Pen & Highlighter.",
+          folder: "Kerja",
+          isPinned: false,
+          checklist: [],
+          strokes: [
+            {
+              points: [{ x: 40, y: 180 }, { x: 110, y: 150 }, { x: 180, y: 190 }, { x: 250, y: 155 }],
+              color: "#1A73E8",
+              width: 5,
+              brush: "PEN"
+            }
+          ],
+          updatedAt: Date.now() - 10000
+        }
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+
+    function saveNotesToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function getNote(id) {
+      return notes.find(n => n.id === id);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+    }
+
+    // --- HOME RENDERING ---
+    function renderHome() {
+      const chipsEl = document.getElementById("folderChips");
+      const allFilters = getAllGroupFilters();
+      chipsEl.innerHTML = allFilters.map(f => {
+        const count = f === "Semua"
+          ? notes.length
+          : f === "Terjadwal"
+            ? notes.filter(n => Boolean(n.reminderAt)).length
+            : notes.filter(n => n.folder === f).length;
+        return `<button class="chip ${f === selectedFolder ? "selected" : ""}" onclick="selectFolder('${escapeHtml(f)}')">${escapeHtml(f)} (${count})</button>`;
+      }).join("") + `<button class="chip" onclick="openGroupModal('create')">+ Grup</button>`;
+
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = notes
+        .filter(n => {
+          if (selectedFolder === "Semua") return true;
+          if (selectedFolder === "Terjadwal") return Boolean(n.reminderAt);
+          return n.folder === selectedFolder;
+        })
+        .filter(n => !query || n.title.toLowerCase().includes(query) || n.content.toLowerCase().includes(query))
+        .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0) || b.updatedAt - a.updatedAt);
+
+      const gridEl = document.getElementById("notesGrid");
+      if (filtered.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:60px 16px; color:var(--text-muted);">Belum ada catatan di grup ini.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((n, idx) => {
+        const done = (n.checklist || []).filter(c => c.isChecked).length;
+        const total = (n.checklist || []).length;
+        const imgs = n.images || [];
+        const links = n.links || [];
+        const bgObj = BG_COLORS.find(c => c.id === n.bgColor);
+        const cardBg = bgObj ? bgObj.css : (idx % 2 === 1 ? "var(--pastel-pink)" : "var(--surface)");
+        const patternCls = n.bgPattern && n.bgPattern !== "none" ? `bg-pattern-${n.bgPattern}` : "";
+        const isChecked = selectedNoteIds.has(n.id);
+        const selBorder = isSelectMode && isChecked ? "border: 2px solid var(--primary); box-shadow: 0 0 0 3px var(--primary-glow);" : "";
+        const time = new Date(n.updatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        return `
+          <div class="note-card ${patternCls}" style="background-color:${cardBg}; ${selBorder}" onclick="onCardClick(${n.id})">
+            <div class="note-card-header">
+              <span class="note-card-title">${isSelectMode ? (isChecked ? "☑️ " : "⬜ ") : ""}${escapeHtml(n.title || "Tanpa Judul")}</span>
+              <button class="icon-btn" style="width:28px;height:28px;font-size:14px;" onclick="event.stopPropagation(); togglePin(${n.id})" title="Pin">
+                ${n.isPinned ? "📌" : "📍"}
+              </button>
+            </div>
+            ${n.content ? `<div class="note-card-body">${escapeHtml(n.content)}</div>` : ""}
+            ${imgs.length > 0 ? `
+              <div class="card-thumbs">
+                ${imgs.slice(0, 3).map(src => `<img class="card-thumb-mini" src="${src}" alt="Lampiran" />`).join("")}
+                ${imgs.length > 3 ? `<span class="tag-mini">+${imgs.length - 3}</span>` : ""}
+              </div>
+            ` : ""}
+            ${links.length > 0 ? `<div class="tag-mini">🔗 ${links.length} link</div>` : ""}
+            ${n.reminderAt ? `<div class="tag-mini">📅 ${formatReminderShort(n.reminderAt)}</div>` : ""}
+            ${total > 0 ? `<div class="tag-mini">Checklist: ${done}/${total}</div>` : ""}
+            <div class="note-card-meta">
+              <span>${(n.strokes && n.strokes.length) ? "✏️ " : ""}${escapeHtml(n.folder)} • ${time}</span>
+              <button class="icon-btn" style="width:26px;height:26px;font-size:13px;" onclick="event.stopPropagation(); deleteNote(${n.id})" title="Hapus">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectFolder(folder) {
+      selectedFolder = folder;
+      renderHome();
+    }
+
+    function togglePin(id) {
+      const n = getNote(id);
+      if (!n) return;
+      n.isPinned = !n.isPinned;
+      n.updatedAt = Date.now();
+      saveNotesToStorage();
+      renderHome();
+    }
+
+    function deleteNote(id) {
+      notes = notes.filter(n => n.id !== id);
+      saveNotesToStorage();
+      renderHome();
+    }
+
+    // --- EDITOR ---
+    function openEditor(id) {
+      activeNoteId = id;
+      isDrawingMode = false;
+      redoStack = [];
+
+      let note = id ? getNote(id) : null;
+      if (!note) {
+        note = {
+          id: Date.now(),
+          title: "",
+          content: "",
+          folder: selectedFolder === "Semua" ? "Semua Catatan" : selectedFolder,
+          isPinned: false,
+          checklist: [],
+          strokes: [],
+          images: [],
+          links: [],
+          updatedAt: Date.now()
+        };
+        notes.unshift(note);
+        activeNoteId = note.id;
+        saveNotesToStorage();
+      }
+
+      document.getElementById("editorTitle").value = note.title;
+      document.getElementById("editorContent").value = note.content;
+      populateEditorFolderOptions(note.folder || "Semua Catatan");
+      document.getElementById("saveStatus").textContent = "Tersimpan lokal";
+
+      document.getElementById("homeView").classList.add("hidden");
+      document.getElementById("editorView").classList.remove("hidden");
+
+      renderAttachments("editor");
+      applyNoteBackground("editor", note);
+      updateEditorReminderUI(note);
+      renderChecklist();
+      renderSmartSnippetBar("editor", getEditorFullText());
+      updateDrawingUI();
+      resizeAndDrawCanvas(document.getElementById("editorCanvas"), note.strokes || []);
+    }
+
+    function closeEditor() {
+      flushEditorSave();
+      document.getElementById("editorView").classList.add("hidden");
+      document.getElementById("homeView").classList.remove("hidden");
+      renderHome();
+    }
+
+    function onEditorChanged(event) {
+      const contentEl = document.getElementById("editorContent");
+      if (event && event.target === contentEl) {
+        autoCorrectNominalOnDelimiter(contentEl);
+      }
+      document.getElementById("saveStatus").textContent = "Menyimpan...";
+      renderSmartSnippetBar("editor", getEditorFullText());
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(flushEditorSave, 350);
+    }
+
+    function flushEditorSave() {
+      const note = getNote(activeNoteId);
+      if (!note) return;
+      note.title = document.getElementById("editorTitle").value;
+      note.content = document.getElementById("editorContent").value;
+      note.folder = document.getElementById("editorFolder").value;
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      document.getElementById("saveStatus").textContent = "Tersimpan lokal";
+    }
+
+    // Checklist
+    function renderChecklist() {
+      const note = getNote(activeNoteId);
+      const container = document.getElementById("checklistContainer");
+      if (!note || !note.checklist) { container.innerHTML = ""; return; }
+
+      container.innerHTML = note.checklist.map(item => `
+        <div class="checklist-row">
+          <input type="checkbox" ${item.isChecked ? "checked" : ""} onchange="toggleCheck('${item.id}', this.checked)" />
+          <input class="checklist-input ${item.isChecked ? "done" : ""}" value="${escapeHtml(item.text)}" placeholder="Item tugas..." oninput="updateCheckText('${item.id}', this.value)" />
+          <button class="icon-btn" style="width:28px;height:28px;font-size:13px;" onclick="removeCheck('${item.id}')">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function addChecklistItem() {
+      const note = getNote(activeNoteId);
+      if (!note) return;
+      note.checklist.push({ id: String(Date.now()), text: "", isChecked: false });
+      renderChecklist();
+      onEditorChanged();
+    }
+
+    function toggleCheck(id, checked) {
+      const item = getNote(activeNoteId)?.checklist.find(c => c.id === id);
+      if (item) { item.isChecked = checked; renderChecklist(); onEditorChanged(); }
+    }
+
+    function updateCheckText(id, text) {
+      const item = getNote(activeNoteId)?.checklist.find(c => c.id === id);
+      if (item) { item.text = text; onEditorChanged(); }
+    }
+
+    function removeCheck(id) {
+      const note = getNote(activeNoteId);
+      if (!note) return;
+      note.checklist = note.checklist.filter(c => c.id !== id);
+      renderChecklist();
+      onEditorChanged();
+    }
+
+    // --- DRAWING CANVAS ---
+    function toggleDrawingMode() {
+      isDrawingMode = !isDrawingMode;
+      updateDrawingUI();
+    }
+
+    function updateDrawingUI() {
+      document.getElementById("drawToggleBtn").classList.toggle("active", isDrawingMode);
+      document.getElementById("editorCanvas").classList.toggle("active", isDrawingMode);
+      document.getElementById("drawingToolbar").classList.toggle("hidden", !isDrawingMode);
+
+      document.getElementById("toolPen").style.borderColor = (!isEraser && activeBrush === "PEN") ? "var(--primary)" : "var(--border)";
+      document.getElementById("toolHighlighter").style.borderColor = (!isEraser && activeBrush === "HIGHLIGHTER") ? "var(--primary)" : "var(--border)";
+      document.getElementById("toolEraser").style.borderColor = isEraser ? "var(--primary)" : "var(--border)";
+
+      document.getElementById("paletteContainer").innerHTML = PALETTE.map(c => `
+        <div class="color-dot ${!isEraser && activeColor === c ? "selected" : ""}" style="background:${c}" onclick="setColor('${c}')"></div>
+      `).join("");
+    }
+
+    function setBrush(b) { activeBrush = b; isEraser = false; updateDrawingUI(); }
+    function setColor(c) { activeColor = c; isEraser = false; updateDrawingUI(); }
+    function toggleEraser() { isEraser = !isEraser; updateDrawingUI(); }
+
+    function undoStroke() {
+      const note = getNote(activeNoteId);
+      if (!note || !note.strokes.length) return;
+      redoStack.push(note.strokes.pop());
+      resizeAndDrawCanvas(document.getElementById("editorCanvas"), note.strokes);
+      onEditorChanged();
+    }
+
+    function redoStroke() {
+      const note = getNote(activeNoteId);
+      if (!note || !redoStack.length) return;
+      note.strokes.push(redoStack.pop());
+      resizeAndDrawCanvas(document.getElementById("editorCanvas"), note.strokes);
+      onEditorChanged();
+    }
+
+    function resizeAndDrawCanvas(canvas, strokes) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      strokes.forEach(s => drawSmoothStroke(ctx, s));
+    }
+
+    function drawSmoothStroke(ctx, stroke) {
+      const pts = stroke.points;
+      if (!pts || pts.length === 0) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = stroke.color;
+      ctx.globalAlpha = stroke.brush === "HIGHLIGHTER" ? 0.35 : 1.0;
+      ctx.lineWidth = stroke.brush === "HIGHLIGHTER" ? stroke.width * 2.5 : stroke.width;
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const midX = (pts[i].x + pts[i + 1].x) / 2;
+        const midY = (pts[i].y + pts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last.x, last.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function bindCanvasPointer(canvas, getStrokes, onStrokeDone, onEraseAt) {
+      let drawing = false;
+      let currentPoints = [];
+
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+
+      canvas.addEventListener("pointerdown", (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getPos(e);
+        if (isEraser && onEraseAt) {
+          onEraseAt(pos);
+          drawing = true;
+          return;
+        }
+        drawing = true;
+        currentPoints = [pos];
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        const pos = getPos(e);
+        if (isEraser && onEraseAt) {
+          onEraseAt(pos);
+          return;
+        }
+        currentPoints.push(pos);
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        getStrokes().forEach(s => drawSmoothStroke(ctx, s));
+        drawSmoothStroke(ctx, {
+          points: currentPoints,
+          color: activeColor,
+          width: 4,
+          brush: activeBrush
+        });
+      });
+
+      const finish = () => {
+        if (!drawing) return;
+        drawing = false;
+        if (!isEraser && currentPoints.length > 0) {
+          onStrokeDone({
+            points: currentPoints,
+            color: activeColor,
+            width: 4,
+            brush: activeBrush
+          });
+        }
+        currentPoints = [];
+      };
+
+      canvas.addEventListener("pointerup", finish);
+      canvas.addEventListener("pointercancel", finish);
+    }
+
+    bindCanvasPointer(
+      document.getElementById("editorCanvas"),
+      () => getNote(activeNoteId)?.strokes || [],
+      (stroke) => {
+        const note = getNote(activeNoteId);
+        if (!note) return;
+        note.strokes.push(stroke);
+        redoStack = [];
+        onEditorChanged();
+      },
+      (pos) => {
+        const note = getNote(activeNoteId);
+        if (!note) return;
+        const idx = note.strokes.findIndex(s =>
+          s.points.some(p => Math.hypot(p.x - pos.x, p.y - pos.y) <= 18)
+        );
+        if (idx !== -1) {
+          note.strokes.splice(idx, 1);
+          resizeAndDrawCanvas(document.getElementById("editorCanvas"), note.strokes);
+          onEditorChanged();
+        }
+      }
+    );
+
+    // --- FLOATING POP-UP NOTE ---
+    function openFloatingNote(id) {
+      let note = id ? getNote(id) : null;
+      if (!note) {
+        note = {
+          id: Date.now(),
+          title: "",
+          content: "",
+          folder: "Semua Catatan",
+          isPinned: false,
+          checklist: [],
+          strokes: [],
+          images: [],
+          links: [],
+          updatedAt: Date.now()
+        };
+        notes.unshift(note);
+        saveNotesToStorage();
+      }
+      floatNoteId = note.id;
+      floatDrawMode = false;
+
+      document.getElementById("floatTitle").value = note.title;
+      document.getElementById("floatContent").value = note.content;
+      document.getElementById("floatingBubble").classList.add("hidden");
+      document.getElementById("floatingWindow").classList.remove("hidden");
+      renderAttachments("float");
+      applyNoteBackground("float", note);
+      renderSmartSnippetBar("float", `${note.title}\n${note.content}`);
+      updateFloatingDrawUI();
+      renderHome();
+    }
+
+    function launchFloatingFromEditor() {
+      flushEditorSave();
+      openFloatingNote(activeNoteId);
+    }
+
+    function toggleFloatingDraw() {
+      floatDrawMode = !floatDrawMode;
+      updateFloatingDrawUI();
+    }
+
+    function updateFloatingDrawUI() {
+      document.getElementById("floatDrawBtn").classList.toggle("active", floatDrawMode);
+      document.getElementById("floatContent").classList.toggle("hidden", floatDrawMode);
+      const fc = document.getElementById("floatCanvas");
+      fc.classList.toggle("hidden", !floatDrawMode);
+      if (floatDrawMode) {
+        const note = getNote(floatNoteId);
+        setTimeout(() => resizeAndDrawCanvas(fc, note?.strokes || []), 20);
+      }
+    }
+
+    function onFloatingChanged() {
+      renderSmartSnippetBar(
+        "float",
+        `${document.getElementById("floatTitle").value}\n${document.getElementById("floatContent").value}`
+      );
+      clearTimeout(floatSaveTimer);
+      floatSaveTimer = setTimeout(() => {
+        const note = getNote(floatNoteId);
+        if (!note) return;
+        note.title = document.getElementById("floatTitle").value;
+        note.content = document.getElementById("floatContent").value;
+        note.updatedAt = Date.now();
+        saveNotesToStorage();
+        renderHome();
+        if (activeNoteId === floatNoteId && !document.getElementById("editorView").classList.contains("hidden")) {
+          document.getElementById("editorTitle").value = note.title;
+          document.getElementById("editorContent").value = note.content;
+        }
+      }, 250);
+    }
+
+    bindCanvasPointer(
+      document.getElementById("floatCanvas"),
+      () => getNote(floatNoteId)?.strokes || [],
+      (stroke) => {
+        const note = getNote(floatNoteId);
+        if (!note) return;
+        note.strokes.push(stroke);
+        note.updatedAt = Date.now();
+        saveNotesToStorage();
+        renderHome();
+      },
+      null
+    );
+
+    function minimizeFloating(min) {
+      document.getElementById("floatingWindow").classList.toggle("hidden", min);
+      document.getElementById("floatingBubble").classList.toggle("hidden", !min);
+    }
+
+    function closeFloating() {
+      document.getElementById("floatingWindow").classList.add("hidden");
+      document.getElementById("floatingBubble").classList.add("hidden");
+    }
+
+    function expandFloatingToMain() {
+      closeFloating();
+      openEditor(floatNoteId);
+    }
+
+    // Make floating window draggable
+    (function makeDraggable() {
+      const win = document.getElementById("floatingWindow");
+      const header = document.getElementById("floatingHeader");
+      let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      header.addEventListener("pointerdown", (e) => {
+        if (e.target.tagName === "BUTTON") return;
+        dragging = true;
+        const rect = win.getBoundingClientRect();
+        win.style.right = "auto";
+        win.style.left = rect.left + "px";
+        win.style.top = rect.top + "px";
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        header.setPointerCapture(e.pointerId);
+      });
+
+      header.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        win.style.left = (origLeft + e.clientX - startX) + "px";
+        win.style.top = (origTop + e.clientY - startY) + "px";
+      });
+
+      header.addEventListener("pointerup", () => { dragging = false; });
+    })();
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // --- IMAGES, LINKS & EMOJI HELPERS ---
+    function getTargetNoteId(target) {
+      return target === "float" ? floatNoteId : activeNoteId;
+    }
+
+    function renderAttachments(target) {
+      const note = getNote(getTargetNoteId(target));
+      const imgEl = document.getElementById(target === "float" ? "floatImages" : "editorImages");
+      const linkEl = document.getElementById(target === "float" ? "floatLinks" : "editorLinks");
+      if (!note) return;
+
+      const imgs = note.images || [];
+      imgEl.classList.toggle("hidden", imgs.length === 0);
+      imgEl.innerHTML = imgs.map((src, i) => `
+        <div class="thumb-wrap" onclick="openLightbox('${src}')">
+          <img src="${src}" alt="Gambar memo" />
+          <button class="thumb-remove" onclick="event.stopPropagation(); removeImage('${target}', ${i})" title="Hapus gambar">✕</button>
+        </div>
+      `).join("");
+
+      const links = note.links || [];
+      linkEl.classList.toggle("hidden", links.length === 0);
+      linkEl.innerHTML = links.map((lnk, i) => `
+        <span class="link-pill">
+          <span>🔗</span>
+          <a href="${escapeHtml(lnk.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(lnk.label || lnk.url)}</a>
+          <button class="link-remove" onclick="removeLink('${target}', ${i})" title="Hapus link">✕</button>
+        </span>
+      `).join("");
+    }
+
+    function triggerImageUpload(target) {
+      uploadTarget = target;
+      const input = document.getElementById("imageFileInput");
+      input.value = "";
+      input.click();
+    }
+
+    function handleImageFiles(event) {
+      const files = Array.from(event.target.files || []);
+      const note = getNote(getTargetNoteId(uploadTarget));
+      if (!note || files.length === 0) return;
+      note.images = note.images || [];
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 360;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            note.images.push(c.toDataURL("image/jpeg", 0.78));
+            note.updatedAt = Date.now();
+            saveNotesToStorage();
+            renderAttachments(uploadTarget);
+            renderHome();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function removeImage(target, idx) {
+      const note = getNote(getTargetNoteId(target));
+      if (!note || !note.images) return;
+      note.images.splice(idx, 1);
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      renderAttachments(target);
+      renderHome();
+    }
+
+    function openLightbox(src) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("imageLightbox").classList.remove("hidden");
+    }
+
+    function openLinkModal(target) {
+      linkTarget = target;
+      document.getElementById("linkLabelInput").value = "";
+      document.getElementById("linkUrlInput").value = "";
+      document.getElementById("linkModal").classList.remove("hidden");
+      document.getElementById("linkUrlInput").focus();
+    }
+
+    function closeLinkModal() {
+      document.getElementById("linkModal").classList.add("hidden");
+    }
+
+    function confirmAddLink() {
+      let url = document.getElementById("linkUrlInput").value.trim();
+      const label = document.getElementById("linkLabelInput").value.trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+
+      const note = getNote(getTargetNoteId(linkTarget));
+      if (!note) return;
+      note.links = note.links || [];
+      note.links.push({ url, label: label || url.replace(/^https?:\/\//i, "") });
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      renderAttachments(linkTarget);
+      renderHome();
+      closeLinkModal();
+    }
+
+    function removeLink(target, idx) {
+      const note = getNote(getTargetNoteId(target));
+      if (!note || !note.links) return;
+      note.links.splice(idx, 1);
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      renderAttachments(target);
+      renderHome();
+    }
+
+    function toggleEmojiPicker(target) {
+      emojiTarget = target;
+      const pop = document.getElementById("emojiPopover");
+      const isHidden = pop.classList.contains("hidden");
+      if (isHidden) {
+        document.getElementById("emojiGrid").innerHTML = EMOJIS.map(em => `
+          <button class="emoji-btn" onclick="insertEmoji('${em}')">${em}</button>
+        `).join("");
+        pop.classList.remove("hidden");
+      } else {
+        pop.classList.add("hidden");
+      }
+    }
+
+    function closeEmojiPicker() {
+      document.getElementById("emojiPopover").classList.add("hidden");
+    }
+
+    function insertEmoji(emoji) {
+      const fallbackId = emojiTarget === "float" ? "floatContent" : "editorContent";
+      const targetEl = (lastFocusedInput && document.body.contains(lastFocusedInput))
+        ? lastFocusedInput
+        : document.getElementById(fallbackId);
+
+      const start = targetEl.selectionStart ?? targetEl.value.length;
+      const end = targetEl.selectionEnd ?? targetEl.value.length;
+      targetEl.value = targetEl.value.slice(0, start) + emoji + targetEl.value.slice(end);
+      targetEl.focus();
+      targetEl.selectionStart = targetEl.selectionEnd = start + emoji.length;
+
+      if (emojiTarget === "float") {
+        onFloatingChanged();
+      } else {
+        onEditorChanged();
+      }
+      closeEmojiPicker();
+    }
+
+    // --- HANDWRITING & IMAGE TO TEXT (OCR via Tesseract.js) ---
+    function appendRecognizedText(text) {
+      const cleaned = (text || "").trim();
+      const statusEl = document.getElementById("saveStatus");
+      if (!cleaned) {
+        statusEl.textContent = "Tidak ada teks terdeteksi";
+        return;
+      }
+      const note = getNote(activeNoteId);
+      if (!note) return;
+      const contentEl = document.getElementById("editorContent");
+      const merged = contentEl.value.trim()
+        ? contentEl.value.trimEnd() + "\n" + cleaned
+        : cleaned;
+      contentEl.value = merged;
+      note.content = merged;
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      statusEl.textContent = "✨ Teks berhasil ditambahkan";
+    }
+
+    async function runOcr(imageSource, buttonEl) {
+      const statusEl = document.getElementById("saveStatus");
+      if (typeof Tesseract === "undefined") {
+        statusEl.textContent = "Tesseract OCR belum siap / butuh koneksi internet";
+        return;
+      }
+      const origText = buttonEl.textContent;
+      buttonEl.disabled = true;
+      buttonEl.textContent = "⏳ Membaca...";
+      statusEl.textContent = "Mengenali teks...";
+      try {
+        const res = await Tesseract.recognize(imageSource, "eng+ind");
+        appendRecognizedText(res.data.text);
+      } catch (err) {
+        statusEl.textContent = "Gagal membaca teks";
+      } finally {
+        buttonEl.disabled = false;
+        buttonEl.textContent = origText;
+      }
+    }
+
+    async function convertCanvasToText() {
+      const note = getNote(activeNoteId);
+      if (!note || !note.strokes || note.strokes.length === 0) {
+        document.getElementById("saveStatus").textContent = "Tulis coretan dulu di kanvas";
+        return;
+      }
+      // Render coretan ke kanvas putih beresolusi tinggi untuk OCR yang lebih jelas
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      note.strokes.forEach(s => s.points.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }));
+      const pad = 28;
+      const scale = 2;
+      const w = Math.max(120, Math.ceil((maxX - minX + pad * 2) * scale));
+      const h = Math.max(120, Math.ceil((maxY - minY + pad * 2) * scale));
+      const off = document.createElement("canvas");
+      off.width = w;
+      off.height = h;
+      const ctx = off.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-minX + pad, -minY + pad);
+      note.strokes.forEach(s => drawSmoothStroke(ctx, { ...s, color: "#000000", brush: "PEN" }));
+      ctx.restore();
+
+      await runOcr(off, document.getElementById("convertTextBtn"));
+    }
+
+    async function extractTextFromLightboxImage() {
+      const src = document.getElementById("lightboxImg").src;
+      if (!src) return;
+      await runOcr(src, document.getElementById("ocrImageBtn"));
+      document.getElementById("imageLightbox").classList.add("hidden");
+    }
+
+    // --- BACKGROUND MINIMALIS & SOLID COLOR ---
+    function applyNoteBackground(target, note) {
+      const el = document.getElementById(target === "float" ? "floatingWindow" : "editorWorkspace");
+      if (!el || !note) return;
+      const bgObj = BG_COLORS.find(c => c.id === note.bgColor);
+      el.style.backgroundColor = bgObj ? bgObj.css : "";
+      el.classList.remove("bg-pattern-lined", "bg-pattern-grid", "bg-pattern-dotted");
+      if (note.bgPattern && note.bgPattern !== "none") {
+        el.classList.add(`bg-pattern-${note.bgPattern}`);
+      }
+    }
+
+    function toggleBgPicker(target) {
+      bgTarget = target;
+      closeEmojiPicker();
+      const pop = document.getElementById("bgPopover");
+      if (pop.classList.contains("hidden")) {
+        renderBgPicker();
+        pop.classList.remove("hidden");
+      } else {
+        pop.classList.add("hidden");
+      }
+    }
+
+    function closeBgPicker() {
+      document.getElementById("bgPopover").classList.add("hidden");
+    }
+
+    function renderBgPicker() {
+      const note = getNote(getTargetNoteId(bgTarget));
+      const curColor = note?.bgColor || "glass";
+      const curPattern = note?.bgPattern || "none";
+
+      document.getElementById("bgColorSwatches").innerHTML = BG_COLORS.map(c => `
+        <button class="bg-swatch ${curColor === c.id ? "selected" : ""}" style="background:${c.css};" title="${c.label}" onclick="setNoteBgColor('${c.id}')"></button>
+      `).join("");
+
+      document.getElementById("bgPatternRow").innerHTML = BG_PATTERNS.map(p => `
+        <button class="bg-style-btn ${curPattern === p.id ? "selected" : ""}" onclick="setNoteBgPattern('${p.id}')">${p.label}</button>
+      `).join("");
+    }
+
+    function setNoteBgColor(colorId) {
+      const note = getNote(getTargetNoteId(bgTarget));
+      if (!note) return;
+      note.bgColor = colorId;
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      applyNoteBackground(bgTarget, note);
+      if (bgTarget === "float" && activeNoteId === floatNoteId) applyNoteBackground("editor", note);
+      renderBgPicker();
+      renderHome();
+    }
+
+    function setNoteBgPattern(patternId) {
+      const note = getNote(getTargetNoteId(bgTarget));
+      if (!note) return;
+      note.bgPattern = patternId;
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      applyNoteBackground(bgTarget, note);
+      if (bgTarget === "float" && activeNoteId === floatNoteId) applyNoteBackground("editor", note);
+      renderBgPicker();
+      renderHome();
+    }
+
+    // --- SCHEDULED MEMO & CALENDAR REMINDER ---
+    function formatReminderShort(ts) {
+      return new Date(ts).toLocaleString("id-ID", {
+        day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function toLocalDateTimeInputValue(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function updateEditorReminderUI(note) {
+      const btn = document.getElementById("editorReminderBtn");
+      const badge = document.getElementById("editorReminderBadge");
+      const hasReminder = Boolean(note && note.reminderAt);
+      btn.classList.toggle("active", hasReminder);
+      badge.classList.toggle("hidden", !hasReminder);
+      if (hasReminder) {
+        badge.textContent = `📅 ${formatReminderShort(note.reminderAt)}`;
+      }
+    }
+
+    function openReminderModal(target) {
+      reminderTarget = target;
+      const note = getNote(getTargetNoteId(target));
+      const input = document.getElementById("reminderDateTimeInput");
+      const defaultTs = (note && note.reminderAt) ? note.reminderAt : (Date.now() + 60 * 60 * 1000);
+      input.value = toLocalDateTimeInputValue(defaultTs);
+      document.getElementById("clearReminderBtn").classList.toggle("hidden", !(note && note.reminderAt));
+      document.getElementById("reminderModal").classList.remove("hidden");
+    }
+
+    function closeReminderModal() {
+      document.getElementById("reminderModal").classList.add("hidden");
+    }
+
+    function setReminderPreset(minutesFromNow) {
+      const ts = Date.now() + minutesFromNow * 60 * 1000;
+      document.getElementById("reminderDateTimeInput").value = toLocalDateTimeInputValue(ts);
+    }
+
+    function setReminderTomorrowMorning() {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(9, 0, 0, 0);
+      document.getElementById("reminderDateTimeInput").value = toLocalDateTimeInputValue(d.getTime());
+    }
+
+    function saveNoteReminder() {
+      const val = document.getElementById("reminderDateTimeInput").value;
+      if (!val) return;
+      const ts = new Date(val).getTime();
+      if (isNaN(ts)) return;
+      const note = getNote(getTargetNoteId(reminderTarget));
+      if (!note) return;
+      note.reminderAt = ts;
+      note.reminderFired = false;
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      updateEditorReminderUI(note);
+      renderHome();
+      closeReminderModal();
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    }
+
+    function clearNoteReminder() {
+      const note = getNote(getTargetNoteId(reminderTarget));
+      if (!note) return;
+      delete note.reminderAt;
+      delete note.reminderFired;
+      note.updatedAt = Date.now();
+      saveNotesToStorage();
+      updateEditorReminderUI(note);
+      renderHome();
+      closeReminderModal();
+    }
+
+    function openInGoogleCalendar() {
+      const note = getNote(getTargetNoteId(reminderTarget));
+      const val = document.getElementById("reminderDateTimeInput").value;
+      const startTs = val ? new Date(val).getTime() : (Date.now() + 3600000);
+      const endTs = startTs + 30 * 60 * 1000;
+      const fmt = ts => new Date(ts).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      const title = encodeURIComponent((note && note.title) || "Memo o'Noter");
+      const details = encodeURIComponent((note && note.content) || "");
+      window.open(
+        `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&dates=${fmt(startTs)}/${fmt(endTs)}`,
+        "_blank"
+      );
+    }
+
+    function downloadIcsReminder() {
+      const note = getNote(getTargetNoteId(reminderTarget));
+      const val = document.getElementById("reminderDateTimeInput").value;
+      const startTs = val ? new Date(val).getTime() : (Date.now() + 3600000);
+      const endTs = startTs + 30 * 60 * 1000;
+      const fmt = ts => new Date(ts).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//o'Noter//Memo Reminder//ID",
+        "BEGIN:VEVENT",
+        `UID:${(note && note.id) || Date.now()}@onoter.app`,
+        `DTSTAMP:${fmt(Date.now())}`,
+        `DTSTART:${fmt(startTs)}`,
+        `DTEND:${fmt(endTs)}`,
+        `SUMMARY:${((note && note.title) || "Memo o'Noter").replace(/\n/g, " ")}`,
+        `DESCRIPTION:${((note && note.content) || "").replace(/\n/g, "\\n")}`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "onoter-memo.ics";
+      a.click();
+    }
+
+    function checkDueReminders() {
+      const now = Date.now();
+      let changed = false;
+      notes.forEach(n => {
+        if (n.reminderAt && !n.reminderFired && now >= n.reminderAt) {
+          n.reminderFired = true;
+          changed = true;
+          showReminderNotification(n);
+        }
+      });
+      if (changed) saveNotesToStorage();
+    }
+
+    function showReminderNotification(note) {
+      const banner = document.getElementById("reminderBanner");
+      document.getElementById("reminderBannerTitle").textContent = note.title || "Memo Terjadwal";
+      document.getElementById("reminderBannerOpenBtn").onclick = () => {
+        banner.classList.add("hidden");
+        openEditor(note.id);
+      };
+      banner.classList.remove("hidden");
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Pengingat Memo o'Noter", {
+          body: note.title || "Waktunya membuka memo terjadwal Anda"
+        });
+      }
+    }
+
+    setInterval(checkDueReminders, 10000);
+
+    // --- MULTI-SELECT & CUSTOM GROUPING ---
+    function populateEditorFolderOptions(currentFolder) {
+      const sel = document.getElementById("editorFolder");
+      const opts = Array.from(new Set([...customGroups, currentFolder]));
+      sel.innerHTML = opts.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+      sel.value = currentFolder;
+    }
+
+    function toggleSelectMode() {
+      isSelectMode = !isSelectMode;
+      selectedNoteIds.clear();
+      document.getElementById("selectModeBtn").classList.toggle("active", isSelectMode);
+      updateBatchBar();
+      renderHome();
+    }
+
+    function onCardClick(id) {
+      if (!isSelectMode) {
+        openEditor(id);
+        return;
+      }
+      if (selectedNoteIds.has(id)) {
+        selectedNoteIds.delete(id);
+      } else {
+        selectedNoteIds.add(id);
+      }
+      updateBatchBar();
+      renderHome();
+    }
+
+    function updateBatchBar() {
+      const bar = document.getElementById("batchActionBar");
+      bar.classList.toggle("hidden", !isSelectMode);
+      document.getElementById("batchCountLabel").textContent = `${selectedNoteIds.size} dipilih`;
+    }
+
+    function openGroupModal(mode) {
+      groupModalMode = mode;
+      const hint = document.getElementById("groupModalHint");
+      if (mode === "batch") {
+        if (selectedNoteIds.size === 0) {
+          hint.textContent = "Pilih minimal 1 catatan terlebih dahulu.";
+        } else {
+          hint.textContent = `Pindahkan ${selectedNoteIds.size} catatan terpilih ke grup:`;
+        }
+      } else {
+        hint.textContent = "Buat grup baru atau pilih grup yang sudah ada:";
+      }
+
+      document.getElementById("groupOptionsList").innerHTML = customGroups.map(g => `
+        <button class="chip" onclick="applyGroup('${escapeHtml(g)}')">${escapeHtml(g)}</button>
+      `).join("");
+      document.getElementById("newGroupNameInput").value = "";
+      document.getElementById("groupModal").classList.remove("hidden");
+    }
+
+    function closeGroupModal() {
+      document.getElementById("groupModal").classList.add("hidden");
+    }
+
+    function createAndApplyGroup() {
+      const name = document.getElementById("newGroupNameInput").value.trim();
+      if (!name) return;
+      if (!customGroups.includes(name)) {
+        customGroups.push(name);
+        saveGroups();
+      }
+      applyGroup(name);
+    }
+
+    function applyGroup(groupName) {
+      if (groupModalMode === "batch" && selectedNoteIds.size > 0) {
+        notes.forEach(n => {
+          if (selectedNoteIds.has(n.id)) {
+            n.folder = groupName;
+            n.updatedAt = Date.now();
+          }
+        });
+        saveNotesToStorage();
+        isSelectMode = false;
+        selectedNoteIds.clear();
+        document.getElementById("selectModeBtn").classList.remove("active");
+        updateBatchBar();
+      }
+      selectedFolder = groupName;
+      closeGroupModal();
+      renderHome();
+    }
+
+    // --- INSTANT HOVER TOOLTIPS FOR ALL ICON BUTTONS ---
+    (function initInstantTooltips() {
+      const tip = document.getElementById("appTooltip");
+
+      function showTip(target) {
+        const label = target.getAttribute("data-tooltip") || target.getAttribute("title");
+        if (!label) return;
+        if (target.hasAttribute("title")) {
+          target.setAttribute("data-tooltip", label);
+          target.removeAttribute("title");
+        }
+        tip.textContent = label;
+        tip.classList.add("visible");
+
+        const rect = target.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        let left = rect.left + rect.width / 2 - tipRect.width / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+
+        let top = rect.bottom + 8;
+        if (top + tipRect.height > window.innerHeight - 8) {
+          top = rect.top - tipRect.height - 8;
+        }
+        tip.style.left = left + "px";
+        tip.style.top = top + "px";
+      }
+
+      function hideTip() {
+        tip.classList.remove("visible");
+      }
+
+      document.addEventListener("mouseover", (e) => {
+        const btn = e.target.closest && e.target.closest("button[title], button[data-tooltip]");
+        if (btn) showTip(btn);
+      });
+
+      document.addEventListener("mouseout", (e) => {
+        const btn = e.target.closest && e.target.closest("button[title], button[data-tooltip]");
+        if (!btn) return;
+        if (e.relatedTarget && btn.contains(e.relatedTarget)) return;
+        hideTip();
+      });
+
+      document.addEventListener("pointerdown", hideTip);
+      window.addEventListener("scroll", hideTip, true);
+    })();
+
+    // --- OPTIONAL GOOGLE SIGN-IN & DRIVE APPDATA BACKUP ---
+    const DEFAULT_GOOGLE_CLIENT_ID = "885952014233-gm14ko46ppbf6s1da4q90m60d0uch5ju.apps.googleusercontent.com";
+    const GOOGLE_CLIENT_ID_KEY = "onoter_google_client_id";
+    let googleAccessToken = null;
+    let googleUserEmail = null;
+
+    function openGoogleModal() {
+      const savedId = DEFAULT_GOOGLE_CLIENT_ID || localStorage.getItem(GOOGLE_CLIENT_ID_KEY) || "";
+      document.getElementById("googleClientIdInput").value = savedId;
+      document.getElementById("googleStatusText").textContent = "";
+      updateGoogleModalUI();
+      document.getElementById("googleModal").classList.remove("hidden");
+    }
+
+    function closeGoogleModal() {
+      document.getElementById("googleModal").classList.add("hidden");
+    }
+
+    function updateGoogleModalUI() {
+      const signedIn = Boolean(googleAccessToken);
+      document.getElementById("googleSignedOutView").classList.toggle("hidden", signedIn);
+      document.getElementById("googleSignedInView").classList.toggle("hidden", !signedIn);
+      document.getElementById("googleAuthBtn").classList.toggle("active", signedIn);
+      if (signedIn) {
+        document.getElementById("googleUserLabel").textContent = `Terhubung: ${googleUserEmail || "Akun Google"}`;
+      }
+    }
+
+    function signInWithGoogle() {
+      const clientId = document.getElementById("googleClientIdInput").value.trim();
+      const statusEl = document.getElementById("googleStatusText");
+      if (!clientId || !clientId.endsWith(".apps.googleusercontent.com")) {
+        localStorage.removeItem(GOOGLE_CLIENT_ID_KEY);
+        statusEl.textContent = "OAuth Client ID belum valid (harus berakhiran .apps.googleusercontent.com). Anda tetap bisa memakai Cadangan Perangkat di bawah tanpa akun.";
+        return;
+      }
+      localStorage.setItem(GOOGLE_CLIENT_ID_KEY, clientId);
+      if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
+        statusEl.textContent = "Google Identity Services belum termuat (butuh koneksi internet).";
+        return;
+      }
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email",
+        callback: async (resp) => {
+          if (resp.error) {
+            statusEl.textContent = "Login dibatalkan atau gagal: " + resp.error;
+            return;
+          }
+          googleAccessToken = resp.access_token;
+          try {
+            const u = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+              headers: { Authorization: `Bearer ${googleAccessToken}` }
+            }).then(r => r.json());
+            googleUserEmail = u.email || "Akun Google";
+          } catch {}
+          updateGoogleModalUI();
+          statusEl.textContent = "Berhasil terhubung ke Google Drive.";
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    }
+
+    function signOutGoogle() {
+      if (googleAccessToken && typeof google !== "undefined" && google.accounts?.oauth2) {
+        google.accounts.oauth2.revoke(googleAccessToken);
+      }
+      googleAccessToken = null;
+      googleUserEmail = null;
+      updateGoogleModalUI();
+      document.getElementById("googleStatusText").textContent = "Anda telah keluar. Catatan lokal tetap aman.";
+    }
+
+    async function findDriveBackupFileId() {
+      const res = await fetch(
+        "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'onoter_backup.json'&fields=files(id,name)",
+        { headers: { Authorization: `Bearer ${googleAccessToken}` } }
+      ).then(r => r.json());
+      return res.files && res.files.length > 0 ? res.files[0].id : null;
+    }
+
+    async function backupToGoogleDrive() {
+      if (!googleAccessToken) return;
+      const statusEl = document.getElementById("googleStatusText");
+      statusEl.textContent = "Mengunggah backup ke Google Drive...";
+      try {
+        const existingId = await findDriveBackupFileId();
+        const payload = JSON.stringify({ notes, groups: customGroups, exportedAt: Date.now() });
+        const boundary = "onoter_boundary_123";
+        const metadata = existingId
+          ? { name: "onoter_backup.json" }
+          : { name: "onoter_backup.json", parents: ["appDataFolder"] };
+        const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n--${boundary}--`;
+        const url = existingId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart`
+          : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+        await fetch(url, {
+          method: existingId ? "PATCH" : "POST",
+          headers: {
+            Authorization: `Bearer ${googleAccessToken}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+        statusEl.textContent = "✅ Backup berhasil disimpan ke Google Drive (appDataFolder).";
+      } catch (e) {
+        statusEl.textContent = "Gagal mengunggah backup.";
+      }
+    }
+
+    async function restoreFromGoogleDrive() {
+      if (!googleAccessToken) return;
+      const statusEl = document.getElementById("googleStatusText");
+      statusEl.textContent = "Mencari backup di Google Drive...";
+      try {
+        const fileId = await findDriveBackupFileId();
+        if (!fileId) {
+          statusEl.textContent = "Belum ada file backup di Google Drive.";
+          return;
+        }
+        const data = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+          { headers: { Authorization: `Bearer ${googleAccessToken}` } }
+        ).then(r => r.json());
+        if (Array.isArray(data.notes)) {
+          notes = data.notes;
+          saveNotesToStorage();
+        }
+        if (Array.isArray(data.groups)) {
+          customGroups = data.groups;
+          saveGroups();
+        }
+        renderHome();
+        statusEl.textContent = "✅ Catatan berhasil dipulihkan dari Google Drive.";
+      } catch (e) {
+        statusEl.textContent = "Gagal memulihkan backup.";
+      }
+    }
+
+    // --- SMART SNIPPET BAR (AUTO TOTAL NOMINAL & CHAT WA) ---
+    function parseSmartSnippets(text) {
+      if (!text || !text.trim()) return { total: null, phones: [] };
+
+      const phoneRegex = /(?<!\d)(?:\+62|08)[\d\s-]{7,15}\d(?!\d)/g;
+      const phoneSet = new Set();
+      let m;
+      while ((m = phoneRegex.exec(text)) !== null) {
+        const digits = m[0].replace(/\D/g, "");
+        const norm = digits.startsWith("62") ? digits : (digits.startsWith("0") ? "62" + digits.slice(1) : null);
+        if (norm && norm.length >= 10 && norm.length <= 15) {
+          phoneSet.add(norm);
+        }
+      }
+
+      const textWithoutPhones = text.replace(phoneRegex, " ");
+      const nominalRegex = /(?:rp\.?\s*(\d+(?:\.\d{3})*)|(\d{1,3}(?:\.\d{3})+|\d{4,}))(?!\d)/gi;
+      const nominals = [];
+      while ((m = nominalRegex.exec(textWithoutPhones)) !== null) {
+        const raw = (m[1] || m[2] || "").replace(/\./g, "");
+        const val = parseInt(raw, 10);
+        if (!isNaN(val) && val > 0) nominals.push(val);
+      }
+
+      const single = nominals.length === 1 ? nominals[0] : null;
+      const total = nominals.length > 1 ? nominals.reduce((a, b) => a + b, 0) : null;
+      return { single, total, phones: Array.from(phoneSet) };
+    }
+
+    function getEditorFullText() {
+      const note = getNote(activeNoteId);
+      const checkText = (note && note.checklist ? note.checklist.map(c => c.text).join("\n") : "");
+      return `${document.getElementById("editorTitle").value}\n${checkText}\n${document.getElementById("editorContent").value}`;
+    }
+
+    function renderSmartSnippetBar(target, text) {
+      const bar = document.getElementById(target === "float" ? "floatSmartSnippetBar" : "smartSnippetBar");
+      if (!bar) return;
+      const { single, total, phones } = parseSmartSnippets(text);
+      if (single === null && total === null && phones.length === 0) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      const chips = [];
+      if (total !== null) {
+        chips.push(`<span class="snippet-chip">💰 Total: Rp ${total.toLocaleString("id-ID")}</span>`);
+      } else if (single !== null) {
+        chips.push(`<span class="snippet-chip">💰 Rp ${single.toLocaleString("id-ID")} (tulis angka lagi untuk Total)</span>`);
+      }
+      if (target === "editor" && hasBareNominal(document.getElementById("editorContent").value)) {
+        chips.push(`<button class="snippet-chip" onclick="formatAllNominalsInEditor()">✨ Format Rp</button>`);
+      }
+      phones.forEach(num => {
+        const label = phones.length > 1 ? `Chat WA (+${num})` : "Chat WA";
+        chips.push(
+          `<a class="snippet-chip wa" href="https://wa.me/${num}" target="_blank" rel="noopener noreferrer">💬 ${label}</a>`
+        );
+      });
+      bar.innerHTML = chips.join("");
+      bar.classList.remove("hidden");
+    }
+
+    function formatNominalsText(text) {
+      return text.replace(/(^|[^\d.+a-zA-Z])(\d{4,})(?=[^\d.]|$)/g, (full, prefix, numStr, offset, whole) => {
+        const before = whole.slice(Math.max(0, offset - 5), offset + prefix.length).toLowerCase();
+        if (/rp\.?\s*$/.test(before)) return full;
+        if (numStr.startsWith("08") || numStr.startsWith("62")) return full;
+        const val = parseInt(numStr, 10);
+        if (isNaN(val) || (val >= 1900 && val <= 2099)) return full;
+        return `${prefix}Rp ${val.toLocaleString("id-ID")}`;
+      });
+    }
+
+    function hasBareNominal(text) {
+      return formatNominalsText(text) !== text;
+    }
+
+    function autoCorrectNominalOnDelimiter(textarea) {
+      const pos = textarea.selectionStart;
+      if (pos == null || pos < 5) return;
+      const prevChar = textarea.value[pos - 1];
+      if (prevChar !== " " && prevChar !== "\n") return;
+
+      const beforeCursor = textarea.value.slice(0, pos);
+      const afterCursor = textarea.value.slice(pos);
+      const updatedBefore = formatNominalsText(beforeCursor);
+      if (updatedBefore !== beforeCursor) {
+        const diff = updatedBefore.length - beforeCursor.length;
+        textarea.value = updatedBefore + afterCursor;
+        textarea.selectionStart = textarea.selectionEnd = pos + diff;
+      }
+    }
+
+    function formatAllNominalsInEditor() {
+      const el = document.getElementById("editorContent");
+      el.value = formatNominalsText(el.value);
+      onEditorChanged();
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>

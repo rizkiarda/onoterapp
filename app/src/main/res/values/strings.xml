@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">o\'Noter</string>
+    <string name="quick_memo_tile">Quick Memo</string>
+    <string name="floating_note_channel_name">Floating Note</string>
+    <string name="floating_note_notification_title">o\'Noter Floating Note Aktif</string>
+    <string name="floating_note_notification_text">Ketuk untuk membuka jendela catatan utama</string>
+</resources>

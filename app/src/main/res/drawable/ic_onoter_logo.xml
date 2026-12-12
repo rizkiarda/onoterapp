@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Rounded square frame -->
+    <path
+        android:fillColor="#EFE9FB"
+        android:strokeColor="#3A3340"
+        android:strokeWidth="2"
+        android:pathData="M14,4 L34,4 A10,10 0 0,1 44,14 L44,34 A10,10 0 0,1 34,44 L14,44 A10,10 0 0,1 4,34 L4,14 A10,10 0 0,1 14,4 Z" />
+    <!-- Center 'o' -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3A3340"
+        android:strokeWidth="4.2"
+        android:pathData="M24,16.5 A7.5,7.5 0 1,1 23.99,16.5 Z" />
+    <!-- Orbital accents -->
+    <path
+        android:fillColor="#D982B5"
+        android:pathData="M25,8.5 A1.8,1.8 0 1,1 24.99,8.5 Z" />
+    <path
+        android:fillColor="#7C68D6"
+        android:pathData="M38.5,24 A1.6,1.6 0 1,1 38.49,24 Z" />
+    <!-- Diagonal pencil -->
+    <path
+        android:fillColor="#D982B5"
+        android:strokeColor="#3A3340"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:pathData="M34,11 L38,15 L25,29 L20,31 L22,26 Z" />
+    <!-- Wavy ink line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3A3340"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M11,36 Q13.5,33.5 16,36 T21,36" />
+</vector>
