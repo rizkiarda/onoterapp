@@ -936,6 +936,14 @@
       color: #b7f0c8;
     }
 
+    /* Pastikan teks selalu kontras pada memo ber-background terang saat Night Mode */
+    .light-surface {
+      --text: #2e2938;
+      --text-muted: #5f576d;
+      --border: rgba(140, 125, 170, 0.32);
+      color: #2e2938;
+    }
+
     @media (max-width: 640px) {
       .topbar {
         margin: 8px 10px 0;
@@ -1507,12 +1515,13 @@
         const links = n.links || [];
         const bgObj = BG_COLORS.find(c => c.id === n.bgColor);
         const cardBg = bgObj ? bgObj.css : (idx % 2 === 1 ? "var(--pastel-pink)" : "var(--surface)");
+        const isLightSolid = Boolean(bgObj && bgObj.id !== "glass");
         const patternCls = n.bgPattern && n.bgPattern !== "none" ? `bg-pattern-${n.bgPattern}` : "";
         const isChecked = selectedNoteIds.has(n.id);
         const selBorder = isSelectMode && isChecked ? "border: 2px solid var(--primary); box-shadow: 0 0 0 3px var(--primary-glow);" : "";
         const time = new Date(n.updatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
         return `
-          <div class="note-card ${patternCls}" style="background-color:${cardBg}; ${selBorder}" onclick="onCardClick(${n.id})">
+          <div class="note-card ${patternCls} ${isLightSolid ? "light-surface" : ""}" style="background-color:${cardBg}; ${selBorder}" onclick="onCardClick(${n.id})">
             <div class="note-card-header">
               <span class="note-card-title">${isSelectMode ? (isChecked ? "☑️ " : "⬜ ") : ""}${escapeHtml(n.title || "Tanpa Judul")}</span>
               <button class="icon-btn" style="width:28px;height:28px;font-size:14px;" onclick="event.stopPropagation(); togglePin(${n.id})" title="Pin">
@@ -2214,6 +2223,7 @@
       if (!el || !note) return;
       const bgObj = BG_COLORS.find(c => c.id === note.bgColor);
       el.style.backgroundColor = bgObj ? bgObj.css : "";
+      el.classList.toggle("light-surface", Boolean(bgObj && bgObj.id !== "glass"));
       el.classList.remove("bg-pattern-lined", "bg-pattern-grid", "bg-pattern-dotted");
       if (note.bgPattern && note.bgPattern !== "none") {
         el.classList.add(`bg-pattern-${note.bgPattern}`);
