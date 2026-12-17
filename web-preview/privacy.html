@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kebijakan Privasi — o'Noter</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #faf7fb;
+      color: #2e2938;
+      margin: 0;
+      padding: 28px 18px;
+      line-height: 1.65;
+    }
+    .card {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #eadfec;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 6px 24px rgba(108, 92, 160, 0.08);
+    }
+    h1 { color: #7c68d6; margin-top: 0; }
+    h2 { font-size: 18px; margin-top: 22px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Kebijakan Privasi — o'Noter</h1>
+    <p><strong>Berlaku sejak:</strong> Desember 2026</p>
+    <p><strong>o'Noter</strong> adalah aplikasi pencatat multitasking yang mengutamakan privasi pengguna dengan pendekatan <em>Offline-First</em>.</p>
+
+    <h2>1. Penyimpanan Data Lokal</h2>
+    <p>Secara bawaan, seluruh catatan, checklist, gambar lampiran, link, dan coretan kanvas Anda disimpan secara lokal di perangkat Anda menggunakan database SQLite (Room) / penyimpanan browser, tanpa dikirim ke server pihak ketiga.</p>
+
+    <h2>2. Login Google &amp; Backup Google Drive (Opsional)</h2>
+    <p>Login Google bersifat <strong>sepenuhnya opsional</strong>. Jika Anda memilih untuk masuk menggunakan akun Google:</p>
+    <ul>
+      <li>Kami hanya meminta alamat email untuk menampilkan status akun serta izin terbatas <code>drive.appdata</code>.</li>
+      <li>File cadangan (<code>onoter_backup.json</code>) disimpan langsung ke folder aplikasi tersembunyi di Google Drive pribadi milik Anda sendiri (<em>App Data Folder</em>).</li>
+      <li>Pengembang tidak memiliki akses untuk membaca, menjual, atau membagikan catatan maupun data Google Drive Anda.</li>
+    </ul>
+
+    <h2>3. Izin Perangkat yang Digunakan</h2>
+    <ul>
+      <li><strong>Display over other apps (Overlay) &amp; Foreground Service:</strong> Digunakan khusus untuk menampilkan jendela catatan melayang (<em>Floating Note</em>) saat multitasking.</li>
+      <li><strong>Galeri / Media:</strong> Hanya diakses saat Anda memilih gambar untuk disisipkan ke dalam catatan.</li>
+      <li><strong>Notifikasi &amp; Alarm:</strong> Hanya digunakan untuk menampilkan pengingat memo terjadwal yang Anda buat sendiri.</li>
+    </ul>
+
+    <h2>4. Kontak</h2>
+    <p>Jika ada pertanyaan terkait privasi atau penghapusan data, hubungi pengembang melalui repositori resmi: <a href="https://github.com/rizkiarda/onoterapp">github.com/rizkiarda/onoterapp</a>.</p>
+  </div>
+</body>
+</html>

@@ -68,6 +68,7 @@ dependencies {
     implementation(libs.mlkit.digital.ink)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.play.services.auth)
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)

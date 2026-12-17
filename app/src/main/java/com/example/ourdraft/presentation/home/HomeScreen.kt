@@ -1,6 +1,8 @@
 package com.example.ourdraft.presentation.home
 
 import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -72,6 +74,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,9 +83,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ourdraft.R
 import com.example.ourdraft.domain.model.Note
+import com.example.ourdraft.platform.GoogleDriveBackupManager
 import com.example.ourdraft.presentation.theme.PastelAmbientBackground
 import com.example.ourdraft.presentation.theme.drawNotePattern
 import com.example.ourdraft.presentation.theme.resolveNoteCardColors
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -106,12 +112,22 @@ fun HomeScreen(
     val selectedNoteIds by viewModel.selectedNoteIds.collectAsStateWithLifecycle()
     val customGroups by viewModel.customGroups.collectAsStateWithLifecycle()
     val cloudStatus by viewModel.cloudStatus.collectAsStateWithLifecycle()
+    val signedInEmail by viewModel.signedInEmail.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     var showGroupModal by remember { mutableStateOf(false) }
     var groupModalBatchMode by remember { mutableStateOf(false) }
     var newGroupName by remember { mutableStateOf("") }
     var showCloudModal by remember { mutableStateOf(false) }
-    var googleTokenInput by remember { mutableStateOf(viewModel.getSavedGoogleToken()) }
+
+    @Suppress("DEPRECATION")
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        val email = runCatching { task.getResult(ApiException::class.java)?.email }.getOrNull()
+        viewModel.onGoogleSignInResult(email)
+    }
 
     PastelAmbientBackground(
         isDarkTheme = isDarkTheme,
@@ -169,6 +185,7 @@ fun HomeScreen(
                             IconButton(
                                 onClick = {
                                     viewModel.clearCloudStatus()
+                                    viewModel.refreshSignedInAccount(context)
                                     showCloudModal = true
                                 },
                                 modifier = Modifier.size(36.dp)
@@ -176,6 +193,11 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.CloudQueue,
                                     contentDescription = "Backup Google Drive (Opsional)",
+                                    tint = if (signedInEmail != null) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -491,25 +513,59 @@ fun HomeScreen(
         )
     }
 
-    // Optional Google Drive Backup Modal
+    // Optional Google Drive Backup Modal (One-Click Google Account Sign-In)
     if (showCloudModal) {
         AlertDialog(
             onDismissRequest = { showCloudModal = false },
             title = { Text("Backup Google Drive (Opsional)") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Login tidak wajib. Catatan tetap tersimpan aman di perangkat Anda (Room SQLite). Tempel Access Token Google OAuth (drive.appdata) jika ingin mencadangkan ke Google Drive pribadi.",
+                        text = "Login tidak wajib. Catatan tetap tersimpan aman secara lokal di perangkat Anda. Masuk dengan Google hanya jika ingin mencadangkan ke Google Drive pribadi (appDataFolder).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedTextField(
-                        value = googleTokenInput,
-                        onValueChange = { googleTokenInput = it },
-                        label = { Text("Google OAuth Access Token") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (signedInEmail == null) {
+                        Button(
+                            onClick = {
+                                val signInIntent = GoogleDriveBackupManager.createSignInClient(context).signInIntent
+                                googleSignInLauncher.launch(signInIntent)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Masuk dengan Google (One-Click)")
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "Terhubung: $signedInEmail",
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                        Button(
+                            onClick = { viewModel.backupToGoogleDrive(context) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("⬆️ Backup ke Google Drive")
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.restoreFromGoogleDrive(context) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("⬇️ Pulihkan dari Google Drive")
+                        }
+                        TextButton(
+                            onClick = { viewModel.signOutGoogle(context) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Keluar (Tetap Simpan Lokal)", color = Color(0xFFD93025))
+                        }
+                    }
                     if (cloudStatus.isNotBlank()) {
                         Text(
                             text = cloudStatus,
@@ -520,11 +576,6 @@ fun HomeScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = { viewModel.backupToGoogleDrive(googleTokenInput) }) {
-                    Text("Backup ke Drive")
-                }
-            },
-            dismissButton = {
                 TextButton(onClick = { showCloudModal = false }) {
                     Text("Tutup")
                 }

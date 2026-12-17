@@ -1,5 +1,7 @@
 package com.example.ourdraft.presentation.home
 
+import android.accounts.Account
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -45,12 +47,17 @@ data class BackupNoteDto(
 )
 
 /**
- * ViewModel layar Home: pencarian, filter folder/terjadwal, grup kustom, multi-select, & backup Google Drive.
+ * ViewModel layar Home: pencarian, filter folder/terjadwal, grup kustom, multi-select, & Google Drive Cloud Backup.
  */
 class HomeViewModel(
     private val repository: NoteRepository,
     private val preferences: AppPreferences
 ) : ViewModel() {
+
+    private val backupJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -66,6 +73,9 @@ class HomeViewModel(
 
     private val _cloudStatus = MutableStateFlow("")
     val cloudStatus: StateFlow<String> = _cloudStatus.asStateFlow()
+
+    private val _signedInEmail = MutableStateFlow<String?>(null)
+    val signedInEmail: StateFlow<String?> = _signedInEmail.asStateFlow()
 
     val customGroups: StateFlow<List<String>> = preferences.customGroups
 
@@ -97,6 +107,26 @@ class HomeViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList()
     )
+
+    fun refreshSignedInAccount(context: Context) {
+        _signedInEmail.value = GoogleDriveBackupManager.getSignedInEmail(context)
+    }
+
+    fun onGoogleSignInResult(email: String?) {
+        _signedInEmail.value = email
+        _cloudStatus.value = if (email != null) {
+            "Terhubung sebagai $email"
+        } else {
+            "Login dibatalkan."
+        }
+    }
+
+    fun signOutGoogle(context: Context) {
+        GoogleDriveBackupManager.createSignInClient(context).signOut().addOnCompleteListener {
+            _signedInEmail.value = null
+            _cloudStatus.value = "Berhasil keluar. Catatan lokal tetap aman di perangkat."
+        }
+    }
 
     fun onSearchQueryChange(newQuery: String) {
         _searchQuery.value = newQuery
@@ -149,16 +179,19 @@ class HomeViewModel(
         }
     }
 
-    fun getSavedGoogleToken(): String = preferences.getGoogleToken()
-
-    fun backupToGoogleDrive(token: String) {
-        val cleanToken = token.trim()
-        if (cleanToken.isBlank()) {
-            _cloudStatus.value = "Masukkan OAuth Access Token Google Drive terlebih dahulu."
+    fun backupToGoogleDrive(context: Context) {
+        val account: Account = GoogleDriveBackupManager.getSignedInAccount(context) ?: run {
+            _cloudStatus.value = "Silakan masuk dengan akun Google terlebih dahulu."
             return
         }
-        preferences.saveGoogleToken(cleanToken)
         viewModelScope.launch {
+            _cloudStatus.value = "Menyiapkan akses Google Drive..."
+            val tokenResult = GoogleDriveBackupManager.fetchAccessToken(context, account)
+            tokenResult.onFailure { err ->
+                _cloudStatus.value = "Gagal mendapatkan izin Drive: ${err.message}"
+                return@launch
+            }
+            val token = tokenResult.getOrNull() ?: return@launch
             _cloudStatus.value = "Mengunggah cadangan ke Google Drive..."
             val all = repository.getAllNotesOnce()
             val payload = BackupPayload(
@@ -180,13 +213,64 @@ class HomeViewModel(
                 },
                 groups = preferences.customGroups.value
             )
-            val json = Json { encodeDefaults = true }.encodeToString(payload)
-            GoogleDriveBackupManager.uploadBackup(cleanToken, json)
+            val json = backupJson.encodeToString(payload)
+            GoogleDriveBackupManager.uploadBackup(token, json)
                 .onSuccess {
                     _cloudStatus.value = "✅ Berhasil dicadangkan ke Google Drive (${all.size} catatan)."
                 }
                 .onFailure { err ->
                     _cloudStatus.value = "Gagal upload ke Google Drive: ${err.message}"
+                }
+        }
+    }
+
+    fun restoreFromGoogleDrive(context: Context) {
+        val account: Account = GoogleDriveBackupManager.getSignedInAccount(context) ?: run {
+            _cloudStatus.value = "Silakan masuk dengan akun Google terlebih dahulu."
+            return
+        }
+        viewModelScope.launch {
+            _cloudStatus.value = "Mengambil cadangan dari Google Drive..."
+            val tokenResult = GoogleDriveBackupManager.fetchAccessToken(context, account)
+            tokenResult.onFailure { err ->
+                _cloudStatus.value = "Gagal mendapatkan izin Drive: ${err.message}"
+                return@launch
+            }
+            val token = tokenResult.getOrNull() ?: return@launch
+            GoogleDriveBackupManager.downloadBackup(token)
+                .onSuccess { rawJson ->
+                    if (rawJson.isNullOrBlank()) {
+                        _cloudStatus.value = "Belum ada file cadangan di Google Drive Anda."
+                        return@launch
+                    }
+                    runCatching {
+                        val payload = backupJson.decodeFromString<BackupPayload>(rawJson)
+                        payload.groups.forEach { preferences.addCustomGroup(it) }
+                        payload.notes.forEach { dto ->
+                            repository.upsertNote(
+                                Note(
+                                    id = dto.id,
+                                    title = dto.title,
+                                    content = dto.content,
+                                    folder = dto.folder,
+                                    isPinned = dto.isPinned,
+                                    bgColorId = dto.bgColorId,
+                                    bgPatternId = dto.bgPatternId,
+                                    checklist = StrokeSerializer.decodeChecklist(dto.checklistJson),
+                                    strokes = StrokeSerializer.decodeStrokes(dto.strokesJson),
+                                    links = StrokeSerializer.decodeLinks(dto.linksJson),
+                                    reminderAt = dto.reminderAt,
+                                    updatedAt = dto.updatedAt
+                                )
+                            )
+                        }
+                        _cloudStatus.value = "✅ Berhasil memulihkan ${payload.notes.size} catatan dari Google Drive."
+                    }.onFailure { err ->
+                        _cloudStatus.value = "Format cadangan tidak valid: ${err.message}"
+                    }
+                }
+                .onFailure { err ->
+                    _cloudStatus.value = "Gagal mengunduh dari Google Drive: ${err.message}"
                 }
         }
     }

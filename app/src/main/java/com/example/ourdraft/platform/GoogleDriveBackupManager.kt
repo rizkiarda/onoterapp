@@ -1,5 +1,12 @@
 package com.example.ourdraft.platform
 
+import android.accounts.Account
+import android.content.Context
+import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.Scope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.OutputStreamWriter
@@ -7,12 +14,37 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Pengelola backup opsional ke Google Drive (appDataFolder).
+ * Pengelola login Google opsional & backup/restore ke Google Drive (appDataFolder).
  * Login bersifat opsional: user tetap dapat menggunakan o'Noter secara lokal tanpa login.
  */
 object GoogleDriveBackupManager {
 
     private const val BACKUP_FILE_NAME = "onoter_backup.json"
+    private const val DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+
+    @Suppress("DEPRECATION")
+    fun createSignInClient(context: Context): GoogleSignInClient {
+        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestEmail()
+            .requestScopes(Scope(DRIVE_APPDATA_SCOPE))
+            .build()
+        return GoogleSignIn.getClient(context, options)
+    }
+
+    @Suppress("DEPRECATION")
+    fun getSignedInEmail(context: Context): String? =
+        GoogleSignIn.getLastSignedInAccount(context)?.email
+
+    @Suppress("DEPRECATION")
+    fun getSignedInAccount(context: Context): Account? =
+        GoogleSignIn.getLastSignedInAccount(context)?.account
+
+    suspend fun fetchAccessToken(context: Context, account: Account): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                GoogleAuthUtil.getToken(context, account, "oauth2:$DRIVE_APPDATA_SCOPE")
+            }
+        }
 
     suspend fun uploadBackup(accessToken: String, backupJson: String): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -49,8 +81,25 @@ object GoogleDriveBackupManager {
                 }
 
                 if (conn.responseCode !in 200..299) {
-                    error("Google Drive upload failed: HTTP ${conn.responseCode}")
+                    val errText = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    error("HTTP ${conn.responseCode} $errText")
                 }
+            }
+        }
+
+    suspend fun downloadBackup(accessToken: String): Result<String?> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val fileId = findBackupFileId(accessToken) ?: return@runCatching null
+                val url = "https://www.googleapis.com/drive/v3/files/$fileId?alt=media"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                }
+                if (conn.responseCode !in 200..299) {
+                    error("HTTP ${conn.responseCode}")
+                }
+                conn.inputStream.bufferedReader().use { it.readText() }
             }
         }
 
