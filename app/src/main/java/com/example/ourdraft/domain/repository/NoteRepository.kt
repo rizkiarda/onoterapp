@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.Flow
 interface NoteRepository {
     fun observeNotes(query: String = "", folder: String = "Semua"): Flow<List<Note>>
     fun observeFolders(): Flow<List<String>>
+    suspend fun getAllNotesOnce(): List<Note>
     suspend fun getNoteById(id: Long): Note?
     suspend fun upsertNote(note: Note): Long
     suspend fun togglePin(noteId: Long, isPinned: Boolean)
+    suspend fun moveNotesToFolder(noteIds: List<Long>, folder: String)
     suspend fun deleteNote(noteId: Long)
 }

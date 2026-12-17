@@ -22,6 +22,9 @@ class NoteRepositoryImpl(
 
     override fun observeFolders(): Flow<List<String>> = noteDao.observeFolders()
 
+    override suspend fun getAllNotesOnce(): List<Note> =
+        noteDao.getAllNotesOnce().map { it.toDomain() }
+
     override suspend fun getNoteById(id: Long): Note? =
         noteDao.getNoteById(id)?.toDomain()
 
@@ -32,6 +35,15 @@ class NoteRepositoryImpl(
         noteDao.updatePinStatus(
             id = noteId,
             isPinned = isPinned,
+            updatedAt = System.currentTimeMillis()
+        )
+    }
+
+    override suspend fun moveNotesToFolder(noteIds: List<Long>, folder: String) {
+        if (noteIds.isEmpty()) return
+        noteDao.moveNotesToFolder(
+            ids = noteIds,
+            folder = folder,
             updatedAt = System.currentTimeMillis()
         )
     }
@@ -47,8 +59,12 @@ class NoteRepositoryImpl(
         folder = folder,
         isPinned = isPinned,
         colorHex = colorHex,
+        bgColorId = bgColorId,
+        bgPatternId = bgPatternId,
         checklist = StrokeSerializer.decodeChecklist(checklistJson),
         strokes = StrokeSerializer.decodeStrokes(strokesJson),
+        images = StrokeSerializer.decodeImages(imagesJson),
+        links = StrokeSerializer.decodeLinks(linksJson),
         reminderAt = reminderAt,
         updatedAt = updatedAt
     )
@@ -60,8 +76,12 @@ class NoteRepositoryImpl(
         folder = folder,
         isPinned = isPinned,
         colorHex = colorHex,
+        bgColorId = bgColorId,
+        bgPatternId = bgPatternId,
         checklistJson = StrokeSerializer.encodeChecklist(checklist),
         strokesJson = StrokeSerializer.encodeStrokes(strokes),
+        imagesJson = StrokeSerializer.encodeImages(images),
+        linksJson = StrokeSerializer.encodeLinks(links),
         reminderAt = reminderAt,
         updatedAt = updatedAt
     )

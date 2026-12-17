@@ -12,12 +12,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ourdraft.data.local.AppPreferences
+import com.example.ourdraft.domain.repository.NoteRepository
 import com.example.ourdraft.multitasking.FloatingNoteService
 import com.example.ourdraft.multitasking.OverlayPermissionHelper
 import com.example.ourdraft.presentation.editor.EditorScreen
@@ -32,13 +36,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val repository = (application as OurDraftApplication).noteRepository
+        val app = application as OurDraftApplication
+        val repository = app.noteRepository
+        val preferences = app.appPreferences
         val initialNoteId = intent?.getLongExtra(FloatingNoteService.EXTRA_NOTE_ID, -1L) ?: -1L
 
         setContent {
-            OurDraftTheme {
+            val isDarkTheme by preferences.isDarkTheme.collectAsStateWithLifecycle()
+            OurDraftTheme(darkTheme = isDarkTheme) {
                 OurDraftApp(
                     repository = repository,
+                    preferences = preferences,
+                    isDarkTheme = isDarkTheme,
                     initialNoteId = initialNoteId,
                     onRequestFloatingNote = { noteId -> launchFloatingNote(noteId) }
                 )
@@ -58,12 +67,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun OurDraftApp(
-    repository: com.example.ourdraft.domain.repository.NoteRepository,
+    repository: NoteRepository,
+    preferences: AppPreferences,
+    isDarkTheme: Boolean,
     initialNoteId: Long,
     onRequestFloatingNote: (Long) -> Boolean
 ) {
     val navController = rememberNavController()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     var showOverlayDisclosure by remember { mutableStateOf(false) }
 
     val startDestination = if (initialNoteId > 0L) "editor/$initialNoteId" else "home"
@@ -80,7 +91,7 @@ private fun OurDraftApp(
             title = { Text("Izin Jendela Melayang") },
             text = {
                 Text(
-                    "OurDraft membutuhkan izin 'Tampilkan di atas aplikasi lain' agar Anda dapat " +
+                    "o'Noter membutuhkan izin 'Tampilkan di atas aplikasi lain' agar Anda dapat " +
                         "membuka catatan cepat sambil menggunakan aplikasi lain (multitasking)."
                 )
             },
@@ -110,10 +121,12 @@ private fun OurDraftApp(
     ) {
         composable("home") {
             val homeVm: HomeViewModel = viewModel(
-                factory = HomeViewModel.Factory(repository)
+                factory = HomeViewModel.Factory(repository, preferences)
             )
             HomeScreen(
                 viewModel = homeVm,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = preferences::toggleDarkTheme,
                 onCreateNote = { navController.navigate("editor/0") },
                 onOpenNote = { noteId -> navController.navigate("editor/$noteId") },
                 onLaunchFloatingNote = { tryLaunchFloating(0L) }
@@ -126,10 +139,11 @@ private fun OurDraftApp(
         ) { backStackEntry ->
             val noteId = backStackEntry.arguments?.getLong("noteId") ?: 0L
             val editorVm: EditorViewModel = viewModel(
-                factory = EditorViewModel.Factory(noteId, repository)
+                factory = EditorViewModel.Factory(noteId, repository, preferences)
             )
             EditorScreen(
                 viewModel = editorVm,
+                isDarkTheme = isDarkTheme,
                 onNavigateBack = { navController.popBackStack() },
                 onLaunchFloatingNote = { currentId -> tryLaunchFloating(currentId) }
             )

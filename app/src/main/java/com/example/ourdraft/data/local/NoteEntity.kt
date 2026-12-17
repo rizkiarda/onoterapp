@@ -15,8 +15,12 @@ data class NoteEntity(
     val folder: String,
     val isPinned: Boolean,
     val colorHex: Long,
+    val bgColorId: String = "glass",
+    val bgPatternId: String = "none",
     val checklistJson: String,
     val strokesJson: String,
+    val imagesJson: String = "[]",
+    val linksJson: String = "[]",
     val reminderAt: Long? = null,
     val updatedAt: Long
 )

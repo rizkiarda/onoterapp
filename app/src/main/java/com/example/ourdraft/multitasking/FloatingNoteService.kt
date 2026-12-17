@@ -42,9 +42,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.ourdraft.domain.util.SmartSnippetParser
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -153,7 +155,8 @@ class FloatingNoteService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             setViewTreeLifecycleOwner(this@FloatingNoteService)
             setViewTreeSavedStateRegistryOwner(this@FloatingNoteService)
             setContent {
-                OurDraftTheme {
+                val isDark by (application as OurDraftApplication).appPreferences.isDarkTheme.collectAsState()
+                OurDraftTheme(darkTheme = isDark) {
                     FloatingNoteContent()
                 }
             }
@@ -288,7 +291,7 @@ class FloatingNoteService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                         DrawingCanvas(
                             strokes = noteStrokes,
                             activeBrush = BrushType.PEN,
-                            activeColorArgb = 0xFF1A73E8,
+                            activeColorArgb = 0xFF7C68D6,
                             activeStrokeWidth = 6f,
                             isEraserActive = false,
                             onStrokeAdded = { stroke ->
@@ -301,7 +304,7 @@ class FloatingNoteService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                                     scheduleSave()
                                 }
                             },
-                            backgroundColor = Color(0xFFF8F9FA),
+                            backgroundColor = Color(0xFFFAF7FB),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp)
@@ -310,7 +313,11 @@ class FloatingNoteService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                         OutlinedTextField(
                             value = noteContent,
                             onValueChange = {
-                                noteContent = it
+                                noteContent = if (it.endsWith(" ") || it.endsWith("\n")) {
+                                    SmartSnippetParser.formatNominalsToRupiah(it)
+                                } else {
+                                    it
+                                }
                                 scheduleSave()
                             },
                             placeholder = { Text("Tulis catatan cepat...") },

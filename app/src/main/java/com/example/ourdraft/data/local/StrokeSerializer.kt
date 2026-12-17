@@ -1,12 +1,13 @@
 package com.example.ourdraft.data.local
 
 import com.example.ourdraft.domain.model.ChecklistItem
+import com.example.ourdraft.domain.model.NoteLink
 import com.example.ourdraft.domain.model.NoteStroke
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * Serializer JSON ringan untuk menyimpan coretan vektor dan checklist ke Room SQLite.
+ * Serializer JSON ringan untuk menyimpan coretan vektor, checklist, gambar, dan link ke Room SQLite.
  */
 object StrokeSerializer {
     private val json = Json {
@@ -32,5 +33,25 @@ object StrokeSerializer {
             emptyList()
         } else {
             runCatching { json.decodeFromString<List<ChecklistItem>>(raw) }.getOrDefault(emptyList())
+        }
+
+    fun encodeImages(images: List<String>): String =
+        if (images.isEmpty()) "[]" else json.encodeToString(images)
+
+    fun decodeImages(raw: String): List<String> =
+        if (raw.isBlank() || raw == "[]") {
+            emptyList()
+        } else {
+            runCatching { json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
+        }
+
+    fun encodeLinks(links: List<NoteLink>): String =
+        if (links.isEmpty()) "[]" else json.encodeToString(links)
+
+    fun decodeLinks(raw: String): List<NoteLink> =
+        if (raw.isBlank() || raw == "[]") {
+            emptyList()
+        } else {
+            runCatching { json.decodeFromString<List<NoteLink>>(raw) }.getOrDefault(emptyList())
         }
 }
